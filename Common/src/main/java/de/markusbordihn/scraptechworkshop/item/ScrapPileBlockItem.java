@@ -21,11 +21,13 @@ package de.markusbordihn.scraptechworkshop.item;
 
 import de.markusbordihn.scraptechworkshop.Constants;
 import de.markusbordihn.scraptechworkshop.block.scrap.ScrapPileBlock;
+import de.markusbordihn.scraptechworkshop.config.ScrapPileConfig;
 import de.markusbordihn.scraptechworkshop.data.ScrapPileVariant;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -49,33 +51,39 @@ public class ScrapPileBlockItem extends BlockItem {
   }
 
   @Override
+  public String getDescriptionId() {
+    return this.getOrCreateDescriptionId();
+  }
+
+  @Override
   public InteractionResult useOn(UseOnContext context) {
-    Level level = context.getLevel();
-    BlockPos pos = context.getClickedPos();
-    BlockState existingState = level.getBlockState(pos);
-
-    if (existingState.getBlock() instanceof ScrapPileBlock) {
-      ScrapPileVariant existingVariant = existingState.getValue(ScrapPileBlock.VARIANT);
-
-      if (existingVariant == this.variant) {
-        int currentSize = existingState.getValue(ScrapPileBlock.SIZE);
-        if (currentSize < 4) {
-          if (!level.isClientSide) {
-            BlockState newState = existingState.setValue(ScrapPileBlock.SIZE, currentSize + 1);
-            level.setBlock(pos, newState, Block.UPDATE_ALL);
-
-            var player = context.getPlayer();
-            if (player != null && !player.getAbilities().instabuild) {
-              context.getItemInHand().shrink(1);
-            }
-          }
-          return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        return InteractionResult.FAIL;
-      }
+    BlockState existingState = context.getLevel().getBlockState(context.getClickedPos());
+    if (existingState.getBlock() instanceof ScrapPileBlock
+        && existingState.getValue(ScrapPileBlock.VARIANT) == this.variant) {
+      return growScrapPile(context, existingState);
     }
 
     return super.useOn(context);
+  }
+
+  private static InteractionResult growScrapPile(UseOnContext context, BlockState scrapPile) {
+    int size = scrapPile.getValue(ScrapPileBlock.SIZE);
+    if (size >= ScrapPileConfig.maxSize) {
+      return InteractionResult.FAIL;
+    }
+
+    Level level = context.getLevel();
+    if (!level.isClientSide) {
+      level.setBlock(
+          context.getClickedPos(),
+          scrapPile.setValue(ScrapPileBlock.SIZE, size + 1),
+          Block.UPDATE_ALL);
+      Player player = context.getPlayer();
+      if (player == null || !player.getAbilities().instabuild) {
+        context.getItemInHand().shrink(1);
+      }
+    }
+    return InteractionResult.sidedSuccess(level.isClientSide);
   }
 
   @Override
@@ -85,17 +93,9 @@ public class ScrapPileBlockItem extends BlockItem {
     BlockState existingState = level.getBlockState(pos);
 
     if (existingState.getBlock() instanceof ScrapPileBlock) {
-      ScrapPileVariant existingVariant = existingState.getValue(ScrapPileBlock.VARIANT);
-
-      if (existingVariant == this.variant) {
-        int currentSize = existingState.getValue(ScrapPileBlock.SIZE);
-        if (currentSize < 4) {
-          BlockState newState = existingState.setValue(ScrapPileBlock.SIZE, currentSize + 1);
-          level.setBlock(pos, newState, Block.UPDATE_ALL);
-          return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-      }
-      return InteractionResult.FAIL;
+      return existingState.getValue(ScrapPileBlock.VARIANT) == this.variant
+          ? growScrapPile(context, existingState)
+          : InteractionResult.FAIL;
     }
 
     InteractionResult result = super.place(context);

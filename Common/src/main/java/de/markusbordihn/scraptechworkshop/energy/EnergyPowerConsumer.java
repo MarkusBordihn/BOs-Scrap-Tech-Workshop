@@ -24,7 +24,6 @@ import de.markusbordihn.scraptechworkshop.data.energy.EnergyPowerData;
 import de.markusbordihn.scraptechworkshop.data.energy.ExternalEnergyFlowStatus;
 import de.markusbordihn.scraptechworkshop.item.ModItems;
 import de.markusbordihn.scraptechworkshop.item.component.EmptyEnergyCellBlockItem;
-import de.markusbordihn.scraptechworkshop.item.component.EmptyEnergyCellItem;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
@@ -65,14 +64,6 @@ public interface EnergyPowerConsumer extends EnergyPowerBatteryHandler {
       setLastEnergyReceiveAmount(0);
       setLastEnergyDistributeAmount(0);
     }
-  }
-
-  default ItemStack getBattery() {
-    return getEnergyData().battery();
-  }
-
-  default void setBattery(final ItemStack battery) {
-    setEnergyData(getEnergyData().withBattery(battery));
   }
 
   default int getChargeCycleCount() {
@@ -176,8 +167,7 @@ public interface EnergyPowerConsumer extends EnergyPowerBatteryHandler {
       return true;
     }
     ItemStack battery = getBattery();
-    if (battery.getItem() instanceof EmptyEnergyCellItem
-        || battery.getItem() instanceof EmptyEnergyCellBlockItem) {
+    if (EnergyCell.isSingleEmptyCell(battery)) {
       return true;
     }
     if (battery.getItem() instanceof EnergyCell cell) {
@@ -189,8 +179,7 @@ public interface EnergyPowerConsumer extends EnergyPowerBatteryHandler {
   default int getTotalSpaceAvailable() {
     int internalSpace = getEnergyCapacity() - getCurrentEnergy();
     ItemStack battery = getBattery();
-    if (battery.getItem() instanceof EmptyEnergyCellItem
-        || battery.getItem() instanceof EmptyEnergyCellBlockItem) {
+    if (EnergyCell.isSingleEmptyCell(battery)) {
       return internalSpace + Math.min(10000, 150);
     }
     if (battery.getItem() instanceof EnergyCell cell) {
@@ -218,8 +207,7 @@ public interface EnergyPowerConsumer extends EnergyPowerBatteryHandler {
     int toBattery = 0;
 
     ItemStack battery = getBattery();
-    if (battery.getItem() instanceof EmptyEnergyCellItem
-        || battery.getItem() instanceof EmptyEnergyCellBlockItem) {
+    if (EnergyCell.isSingleEmptyCell(battery)) {
       toBattery = Math.min(overflow, 150);
       if (!simulate) {
         ItemStack chargedBattery =

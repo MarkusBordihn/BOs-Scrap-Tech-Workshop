@@ -27,7 +27,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Containers;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,6 +36,7 @@ public class RecyclerTickProcessor {
   private static final int NO_RECIPE_COOLDOWN = 40;
   private static final int DONE_DISPLAY_TIME = 20;
   private static final int PROGRESS_DECAY_RATE = 2;
+  private static final double EJECT_SPEED = 0.1D;
 
   public static RecyclerTickResult processNoRecipeStatus(final RecyclerState state) {
     state.noRecipeTimer--;
@@ -48,11 +49,10 @@ public class RecyclerTickProcessor {
   public static RecyclerTickResult processDoneStatus(final RecyclerState state) {
     state.doneTimer--;
     if (state.doneTimer <= 0) {
-      state.currentRecipe = RecyclerRecipeHandler.findRecipe(state.level, state.getInputStack());
+      state.startRecipe(RecyclerRecipeHandler.findRecipe(state.level, state.getInputStack()));
       if (state.currentRecipe != null
           && RecyclerRecipeHandler.canProcessRecipe(
               state.currentRecipe, state.getInputStack(), state.items)) {
-        state.progress = 0;
         return new RecyclerTickResult(RecyclerStatus.WORKING, true);
       } else {
         return new RecyclerTickResult(RecyclerStatus.IDLE, true);
@@ -63,22 +63,21 @@ public class RecyclerTickProcessor {
 
   public static RecyclerTickResult processActiveStatus(
       final RecyclerState state, final BlockState blockState) {
-    boolean hasChanged = false;
+    int previousProgress = state.progress;
+    int previousMaxProgress = state.maxProgress;
     RecyclerStatus newStatus = blockState.getValue(RecyclerBlock.STATUS);
 
     if (state.currentRecipe == null
         || !RecyclerRecipeHandler.canProcessRecipe(
             state.currentRecipe, state.getInputStack(), state.items)) {
-      state.currentRecipe = RecyclerRecipeHandler.findRecipe(state.level, state.getInputStack());
+      state.resumeSavedRecipeOrStart(
+          RecyclerRecipeHandler.findRecipe(state.level, state.getInputStack()));
 
       if (state.currentRecipe == null && !state.getInputStack().isEmpty()) {
         ejectInputItem(state, blockState);
         state.noRecipeTimer = NO_RECIPE_COOLDOWN;
         return new RecyclerTickResult(RecyclerStatus.NO_RECIPE, true);
       }
-
-      state.progress = 0;
-      hasChanged = true;
     }
 
     if (state.currentRecipe != null
@@ -86,9 +85,9 @@ public class RecyclerTickProcessor {
             state.currentRecipe, state.getInputStack(), state.items)) {
       state.progress += state.speedMultiplier;
       newStatus = RecyclerStatus.WORKING;
-      hasChanged = true;
 
-      if (state.progress >= state.maxProgress) {
+      if (state.progress >= state.maxProgress
+          && state.currentEnergy >= RecyclerBlockEntity.ENERGY_CONSUMPTION_PER_TICK) {
         RecyclerRecipeHandler.processRecipe(
             state.currentRecipe, state.getInputStack(), state.items);
         state.progress = 0;
@@ -106,13 +105,11 @@ public class RecyclerTickProcessor {
         newStatus = RecyclerStatus.IDLE;
       }
       state.progress = 0;
-      hasChanged = true;
     } else if (state.progress > 0) {
       if (RecyclerRecipeHandler.findRecipe(state.level, state.getInputStack()) == null) {
         newStatus = RecyclerStatus.IDLE;
       }
       state.progress = Math.max(0, state.progress - PROGRESS_DECAY_RATE);
-      hasChanged = true;
 
       if (state.progress == 0) {
         newStatus = RecyclerStatus.IDLE;
@@ -121,6 +118,8 @@ public class RecyclerTickProcessor {
       newStatus = RecyclerStatus.IDLE;
     }
 
+    boolean hasChanged =
+        state.progress != previousProgress || state.maxProgress != previousMaxProgress;
     return new RecyclerTickResult(newStatus, hasChanged);
   }
 
@@ -137,12 +136,16 @@ public class RecyclerTickProcessor {
     itemToEject.setCount(1);
     inputStack.shrink(1);
 
-    Containers.dropItemStack(
-        state.level,
-        ejectPos.getX() + 0.5,
-        ejectPos.getY() + 0.5,
-        ejectPos.getZ() + 0.5,
-        itemToEject);
+    state.level.addFreshEntity(
+        new ItemEntity(
+            state.level,
+            ejectPos.getX() + 0.5,
+            ejectPos.getY() + 0.5,
+            ejectPos.getZ() + 0.5,
+            itemToEject,
+            backDirection.getStepX() * EJECT_SPEED,
+            EJECT_SPEED,
+            backDirection.getStepZ() * EJECT_SPEED));
 
     addEjectionFeedback(state.level, state.pos, ejectPos);
   }

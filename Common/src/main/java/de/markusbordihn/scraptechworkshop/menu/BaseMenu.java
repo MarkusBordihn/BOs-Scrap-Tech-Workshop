@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
 
 public abstract class BaseMenu extends AbstractContainerMenu {
 
@@ -57,5 +58,18 @@ public abstract class BaseMenu extends AbstractContainerMenu {
       final Inventory playerInventory, final int inventoryStartY) {
     addPlayerInventory(playerInventory, 8, inventoryStartY);
     addPlayerHotbar(playerInventory, 8, inventoryStartY + 58);
+  }
+
+  // Vanilla 1.20.1 moveItemStackTo merges into occupied slots without checking their stack limit.
+  protected boolean moveOneItemToEmptySlot(
+      final ItemStack itemStack, final int startIndex, final int endIndex) {
+    for (Slot slot : this.slots.subList(startIndex, endIndex)) {
+      if (!slot.hasItem() && slot.mayPlace(itemStack)) {
+        slot.setByPlayer(itemStack.split(1));
+        return true;
+      }
+    }
+
+    return false;
   }
 }

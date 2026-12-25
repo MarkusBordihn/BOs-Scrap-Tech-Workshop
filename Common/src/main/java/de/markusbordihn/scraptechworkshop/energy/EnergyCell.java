@@ -19,9 +19,36 @@
 
 package de.markusbordihn.scraptechworkshop.energy;
 
+import de.markusbordihn.scraptechworkshop.item.component.EmptyEnergyCellBlockItem;
+import de.markusbordihn.scraptechworkshop.item.component.EmptyEnergyCellItem;
 import net.minecraft.world.item.ItemStack;
 
 public interface EnergyCell {
+
+  static boolean isEmptyCell(final ItemStack itemStack) {
+    return itemStack.getItem() instanceof EmptyEnergyCellItem
+        || itemStack.getItem() instanceof EmptyEnergyCellBlockItem;
+  }
+
+  static boolean isSingleEmptyCell(final ItemStack itemStack) {
+    return itemStack.getCount() == 1 && isEmptyCell(itemStack);
+  }
+
+  static boolean isChargedOrEmptyCell(final ItemStack itemStack) {
+    return itemStack.getItem() instanceof EnergyCell || isEmptyCell(itemStack);
+  }
+
+  static boolean isFullyCharged(final ItemStack itemStack) {
+    return itemStack.getItem() instanceof EnergyCell energyCell
+        && energyCell.getEnergy(itemStack) >= energyCell.getCapacity();
+  }
+
+  // The vanilla recipe book only places stacks whose tags equal those of a new stack.
+  static void removeZeroDamageTag(final ItemStack itemStack) {
+    if (itemStack.getDamageValue() == 0) {
+      itemStack.removeTagKey(ItemStack.TAG_DAMAGE);
+    }
+  }
 
   int getCapacity();
 
@@ -41,6 +68,7 @@ public interface EnergyCell {
   default void setEnergy(final ItemStack itemStack, final int energy) {
     itemStack.setDamageValue(
         Math.min(getCapacity() - Math.max(1, Math.min(energy, getCapacity())), getCapacity() - 1));
+    removeZeroDamageTag(itemStack);
   }
 
   default void consumeEnergy(final ItemStack itemStack, final int amount) {

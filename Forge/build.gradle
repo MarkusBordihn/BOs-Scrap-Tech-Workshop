@@ -1,7 +1,7 @@
 plugins {
   id 'maven-publish'
   id 'net.minecraftforge.gradle' version '6.+'
-  id 'com.matthewprenger.cursegradle' version '1.4.0'
+  id 'net.darkhax.curseforgegradle' version '1.1.28'
   id 'nu.studer.credentials' version '3.0'
   id "com.modrinth.minotaur" version "2.+"
 }
@@ -9,6 +9,15 @@ plugins {
 apply plugin: 'net.minecraftforge.gradle'
 
 archivesBaseName = "${mod_id}-forge-${minecraft_version}"
+
+sourceSets {
+  gameTest {
+    java.srcDir project(":Common").file('src/gameTest/java')
+    resources.srcDir project(":Common").file('src/gameTest/resources')
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
 
 println('Java: ' + System.getProperty('java.version') + ' JVM: ' + System.getProperty('java.vm.version') + '(' + System.getProperty('java.vendor') + ') Arch: ' + System.getProperty('os.arch'))
 minecraft {
@@ -46,6 +55,15 @@ minecraft {
       args '--username', 'guest_player'
     }
 
+    if (rootProject.findProperty('clientRuntimeTest')?.isAvailable()) {
+      clientTest {
+        parent minecraft.runs.client
+        // The inherited AllowEnhancedClassRedefinition only exists in the JetBrains Runtime.
+        jvmArgs '-XX:+IgnoreUnrecognizedVMOptions'
+        workingDirectory project.file('run/clienttest')
+      }
+    }
+
     server {
       jvmArgs "-XX:+AllowEnhancedClassRedefinition"
       workingDirectory project.file('run/server')
@@ -73,6 +91,7 @@ minecraft {
       mods {
         "${project.mod_id}" {
           source sourceSets.main
+          source sourceSets.gameTest
         }
       }
 
@@ -107,22 +126,38 @@ dependencies {
   compileOnly project(":Common")
 
   // Additional helpful Mods for development (runtime dependency)
-  if (project.hasProperty('forge_jei_mod') && project.forge_jei_mod) {
+  if (!rootProject.isTestRun && project.hasProperty('forge_jei_mod') && project.forge_jei_mod) {
     runtimeOnly fg.deobf("curse.maven:jei-238222:${project.forge_jei_mod}")
   }
-  if (project.hasProperty('forge_spark_mod') && project.forge_spark_mod) {
+  if (!rootProject.isTestRun && project.hasProperty('forge_spark_mod') && project.forge_spark_mod) {
     runtimeOnly fg.deobf("curse.maven:spark-361579:${project.forge_spark_mod}")
   }
-  if (project.hasProperty('forge_xaeros_minimap_mod') && project.forge_xaeros_minimap_mod) {
+  if (!rootProject.isTestRun && project.hasProperty('forge_xaeros_minimap_mod') && project.forge_xaeros_minimap_mod) {
     runtimeOnly fg.deobf("curse.maven:xaeros_minimap-263420:${project.forge_xaeros_minimap_mod}")
   }
 
   // Testing dependencies
-  runtimeOnly fg.deobf("curse.maven:mekanism-268560:6552911")
+  if (project.hasProperty('forge_mekanism_mod') && project.forge_mekanism_mod) {
+    runtimeOnly fg.deobf("curse.maven:mekanism-268560:${project.forge_mekanism_mod}")
+  }
 }
 
-tasks.withType(JavaCompile).configureEach {
+tasks.withType(JavaCompile).matching { it.name != 'compileGameTestJava' }.configureEach {
   source(project(":Common").sourceSets.main.allSource)
+}
+
+// The game test world is persistent, so every run would inherit the blocks of all previous runs.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+  doFirst {
+    delete project.file('run/gametestserver/world')
+
+    // Forge 1.20.1 creates this world from server.properties and not as flat world like vanilla.
+    project.mkdir('run/gametestserver')
+    ant.propertyfile(file: project.file('run/gametestserver/server.properties')) {
+      entry(key: 'level-type', value: 'minecraft:flat')
+      entry(key: 'generate-structures', value: 'false')
+    }
+  }
 }
 
 processResources {
@@ -160,17 +195,18 @@ publishing {
 
 // CurseForge Publishing
 if (project.hasProperty('curseforge_project_id') && project.curseforge_project_id) {
-  curseforge {
-    apiKey = "${credentials.forKey('curseforge_api_token')}"
-    project {
-      id = "${project.curseforge_project_id}"
-      changelog = rootProject.file("CHANGELOG.md")
-      changelogType = 'markdown'
-      releaseType = "${project.curseforge_release_type}"
-      addGameVersion("${project.minecraft_version}")
-      addGameVersion("Forge")
-      mainArtifact(jar)
-    }
+  tasks.register('curseforge', net.darkhax.curseforgegradle.TaskPublishCurseForge) {
+    group = 'publishing'
+    description = 'Uploads to CurseForge'
+    apiToken = "${credentials.forKey('curseforge_api_token')}"
+
+    def mainFile = upload(project.curseforge_project_id, jar)
+    mainFile.changelogType = 'markdown'
+    mainFile.changelog = rootProject.file("CHANGELOG.md")
+    mainFile.releaseType = "${project.curseforge_release_type}"
+    mainFile.addEnvironment("Client", "Server")
+    mainFile.addModLoader('Forge')
+    mainFile.addGameVersion("${project.minecraft_version}")
   }
 }
 
@@ -186,5 +222,6 @@ if (project.hasProperty('modrinth_project_id') && project.modrinth_project_id) {
     uploadFile = jar
     gameVersions = ["${project.minecraft_version}"]
     loaders = ["forge"]
+    environment = 'client_and_server'
   }
 }

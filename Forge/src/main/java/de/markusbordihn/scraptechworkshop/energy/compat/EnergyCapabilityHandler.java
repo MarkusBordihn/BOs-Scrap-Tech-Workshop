@@ -34,41 +34,32 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 @Mod.EventBusSubscriber(modid = Constants.MOD_ID)
 public class EnergyCapabilityHandler {
 
   private static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
+  private static final ResourceLocation FORGE_ENERGY =
+      new ResourceLocation(Constants.MOD_ID, "forge_energy");
 
   @SubscribeEvent
   public static void attachBlockEntityCapabilities(AttachCapabilitiesEvent<BlockEntity> event) {
     BlockEntity blockEntity = event.getObject();
 
     if (blockEntity instanceof EnergyPowerGenerator energyGenerator) {
-      // Forge Energy capability
-      event.addCapability(
-          ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "forge_energy"),
-          new ForgeEnergyGeneratorCapabilityProvider(energyGenerator));
-
-      // Mekanism Energy capability (optional)
-      if (MekanismEnergyGeneratorWrapper.initialize()) {
-        event.addCapability(
-            ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "mekanism_energy"),
-            new MekanismEnergyGeneratorCapabilityProvider(energyGenerator));
-        log.debug(
-            "Attached Mekanism Energy Generator capability to {}",
-            blockEntity.getClass().getSimpleName());
-      }
+      ForgeEnergyGeneratorCapabilityProvider provider =
+          new ForgeEnergyGeneratorCapabilityProvider(energyGenerator);
+      event.addCapability(FORGE_ENERGY, provider);
+      event.addListener(provider.forgeEnergyOptional::invalidate);
 
       log.debug(
           "Attached Forge Energy Generator capability to {}",
           blockEntity.getClass().getSimpleName());
     } else if (blockEntity instanceof EnergyPowerConsumer energyConsumer) {
-      event.addCapability(
-          ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, "forge_energy"),
-          new ForgeEnergyConsumerCapabilityProvider(energyConsumer));
+      ForgeEnergyConsumerCapabilityProvider provider =
+          new ForgeEnergyConsumerCapabilityProvider(energyConsumer);
+      event.addCapability(FORGE_ENERGY, provider);
+      event.addListener(provider.forgeEnergyOptional::invalidate);
 
       log.debug(
           "Attached Forge Energy Consumer capability to {}",
@@ -86,45 +77,10 @@ public class EnergyCapabilityHandler {
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(
-        @NotNull Capability<T> capability, @Nullable Direction side) {
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
 
       if (capability == ForgeCapabilities.ENERGY) {
         return forgeEnergyOptional.cast();
-      }
-
-      return LazyOptional.empty();
-    }
-  }
-
-  private static class MekanismEnergyGeneratorCapabilityProvider implements ICapabilityProvider {
-
-    private final Object mekanismProxy;
-    private final Capability<?> mekanismCapability;
-
-    public MekanismEnergyGeneratorCapabilityProvider(EnergyPowerGenerator energyGenerator) {
-      this.mekanismProxy = MekanismEnergyGeneratorWrapper.createProxy(energyGenerator);
-
-      // Get Mekanism capability via reflection
-      Capability<?> cap = null;
-      try {
-        Class<?> capabilitiesClass = Class.forName("mekanism.common.capabilities.Capabilities");
-        java.lang.reflect.Field energyField = capabilitiesClass.getDeclaredField("STRICT_ENERGY");
-        cap = (Capability<?>) energyField.get(null);
-      } catch (Exception e) {
-        log.warn("Failed to get Mekanism STRICT_ENERGY capability: {}", e.getMessage());
-      }
-      this.mekanismCapability = cap;
-    }
-
-    @Override
-    public @NotNull <T> LazyOptional<T> getCapability(
-        @NotNull Capability<T> capability, @Nullable Direction side) {
-
-      if (mekanismCapability != null && capability == mekanismCapability && mekanismProxy != null) {
-        @SuppressWarnings("unchecked")
-        T proxy = (T) mekanismProxy;
-        return LazyOptional.of(() -> proxy);
       }
 
       return LazyOptional.empty();
@@ -140,8 +96,7 @@ public class EnergyCapabilityHandler {
     }
 
     @Override
-    public @NotNull <T> LazyOptional<T> getCapability(
-        @NotNull Capability<T> capability, @Nullable Direction side) {
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
 
       if (capability == ForgeCapabilities.ENERGY) {
         return forgeEnergyOptional.cast();

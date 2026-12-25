@@ -50,10 +50,6 @@ public class ScrapMultitoolMenuProvider implements MenuProvider {
     return new ScrapMultitoolMenu(id, playerInventory, multitoolStack, hand, slotIndex);
   }
 
-  /**
-   * Writes additional data to the buffer for Forge. This method is called via reflection from
-   * Forge's IForgeMenuType.
-   */
   public void writeScreenOpeningData(ServerPlayer player, FriendlyByteBuf buf) {
     buf.writeItem(multitoolStack);
     buf.writeEnum(hand);

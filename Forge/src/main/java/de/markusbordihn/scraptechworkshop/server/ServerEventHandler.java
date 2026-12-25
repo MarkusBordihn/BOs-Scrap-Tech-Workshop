@@ -22,6 +22,7 @@ package de.markusbordihn.scraptechworkshop.server;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 
@@ -36,6 +37,11 @@ public class ServerEventHandler {
   @SubscribeEvent
   public static void onServerStarting(ServerStartingEvent event) {
     ServerEvents.handleServerStartingEvent(event.getServer());
+  }
+
+  @SubscribeEvent
+  public static void onServerStopped(ServerStoppedEvent event) {
+    ServerEvents.handleServerStoppedEvent(event.getServer());
   }
 
   @SubscribeEvent

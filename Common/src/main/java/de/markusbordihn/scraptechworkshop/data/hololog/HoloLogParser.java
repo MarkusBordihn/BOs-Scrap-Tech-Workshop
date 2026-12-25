@@ -27,10 +27,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.server.packs.resources.ResourceManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -40,62 +37,34 @@ public class HoloLogParser {
 
   private HoloLogParser() {}
 
-  public static boolean holoLogExists(final ResourceLocation id) {
+  private static ResourceLocation getFile(final ResourceLocation id) {
+    return new ResourceLocation(id.getNamespace(), id.getPath() + ".json");
+  }
+
+  public static boolean holoLogExists(final HoloLogSource source, final ResourceLocation id) {
     try {
-      Minecraft minecraft = Minecraft.getInstance();
-      ResourceManager resourceManager = minecraft.getResourceManager();
-
-      ResourceLocation resourcePath =
-          new ResourceLocation(id.getNamespace(), id.getPath() + ".json");
-      Optional<Resource> resource = resourceManager.getResource(resourcePath);
-
-      if (resource.isEmpty()) {
-        String classpathPath = "/assets/" + id.getNamespace() + "/" + id.getPath() + ".json";
-        try (InputStream stream = HoloLogParser.class.getResourceAsStream(classpathPath)) {
-          return stream != null;
-        }
-      }
-
-      return resource.isPresent();
+      return source.exists(getFile(id));
     } catch (Exception e) {
       return false;
     }
   }
 
-  public static Optional<HoloLogData> getHoloLog(final ResourceLocation id) {
+  public static Optional<HoloLogData> getHoloLog(
+      final HoloLogSource source, final ResourceLocation id) {
     try {
-      Minecraft minecraft = Minecraft.getInstance();
-      ResourceManager resourceManager = minecraft.getResourceManager();
-
-      Optional<Resource> resource =
-          resourceManager.getResource(
-              new ResourceLocation(id.getNamespace(), id.getPath() + ".json"));
-
-      InputStream stream = null;
-      if (resource.isPresent()) {
-        stream = resource.get().open();
-        log.debug("Loaded hololog from ResourceManager: {}", id);
-      } else {
-        String classpathPath = "/assets/" + id.getNamespace() + "/" + id.getPath() + ".json";
-        stream = HoloLogParser.class.getResourceAsStream(classpathPath);
-        if (stream != null) {
-          log.debug("Loaded hololog from classpath: {}", classpathPath);
-        } else {
-          log.error("Hololog not found: {}", id);
-        }
+      Optional<InputStream> stream = source.open(getFile(id));
+      if (stream.isEmpty()) {
+        log.error("Hololog not found: {}", id);
+        return Optional.empty();
       }
 
-      if (stream != null) {
-        try (BufferedReader reader =
-            new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-          JsonObject json = GSON.fromJson(reader, JsonObject.class);
-          HoloLogData data = HoloLogData.fromJson(json);
-          validateLineLengths(data, id);
-          log.debug("Parsed hololog: {}", id);
-          return Optional.of(data);
-        } finally {
-          stream.close();
-        }
+      try (BufferedReader reader =
+          new BufferedReader(new InputStreamReader(stream.get(), StandardCharsets.UTF_8))) {
+        JsonObject json = GSON.fromJson(reader, JsonObject.class);
+        HoloLogData data = HoloLogData.fromJson(json);
+        validateLineLengths(data, id);
+        log.debug("Parsed hololog: {}", id);
+        return Optional.of(data);
       }
     } catch (Exception e) {
       log.error("Failed to load hololog {}: {}", id, e.getMessage(), e);

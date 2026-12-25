@@ -66,8 +66,7 @@ public class MixedScrapRobotEntity extends BaseRobotEntity {
       MobSpawnType spawnType,
       BlockPos blockPos,
       RandomSource random) {
-    double distanceFromCenter =
-        Math.sqrt(blockPos.getX() * blockPos.getX() + blockPos.getZ() * blockPos.getZ());
+    double distanceFromCenter = Math.hypot(blockPos.getX(), blockPos.getZ());
 
     if (SPAWN_CONFIG.minDistanceFromCenter > 0
         && distanceFromCenter < SPAWN_CONFIG.minDistanceFromCenter) {

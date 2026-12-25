@@ -1,7 +1,7 @@
 {
   "type": "scrap_tech_workshop:recycler",
   "match": {
-    "tag": "minecraft:netherite_tools"
+    "tag": "scrap_tech_workshop:recycler/netherite_tools"
   },
   "primary_output": {
     "item": "scrap_tech_workshop:alloy_scrap",

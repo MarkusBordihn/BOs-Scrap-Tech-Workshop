@@ -107,7 +107,9 @@ public class RecyclerBlockEntityRenderer implements BlockEntityRenderer<Recycler
       return;
     }
 
-    addParticleEffects(blockEntity, level, inputStack);
+    if (FrameRateIndependentParticles.isSpawnDue(level)) {
+      addParticleEffects(blockEntity, level, inputStack);
+    }
     renderAnimatedItem(
         blockEntity,
         partialTick,

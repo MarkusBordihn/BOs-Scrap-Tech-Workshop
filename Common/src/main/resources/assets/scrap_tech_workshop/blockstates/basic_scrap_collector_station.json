@@ -91,44 +91,44 @@
     {
       "when": {
         "half": "lower",
-        "state": "returning",
+        "state": "no_storage",
         "facing": "north"
       },
       "apply": {
-        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_collecting",
+        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_no_power",
         "y": 0
       }
     },
     {
       "when": {
         "half": "lower",
-        "state": "returning",
+        "state": "no_storage",
         "facing": "east"
       },
       "apply": {
-        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_collecting",
+        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_no_power",
         "y": 90
       }
     },
     {
       "when": {
         "half": "lower",
-        "state": "returning",
+        "state": "no_storage",
         "facing": "south"
       },
       "apply": {
-        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_collecting",
+        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_no_power",
         "y": 180
       }
     },
     {
       "when": {
         "half": "lower",
-        "state": "returning",
+        "state": "no_storage",
         "facing": "west"
       },
       "apply": {
-        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_collecting",
+        "model": "scrap_tech_workshop:block/scrap_collector_station/basic_scrap_collector_station_no_power",
         "y": 270
       }
     },

@@ -20,6 +20,8 @@
 package de.markusbordihn.scraptechworkshop.recipe;
 
 import de.markusbordihn.scraptechworkshop.Constants;
+import de.markusbordihn.scraptechworkshop.recipe.cooking.CountedCookingRecipeSerializer;
+import de.markusbordihn.scraptechworkshop.recipe.energycell.EnergyCellRecipeSerializer;
 import de.markusbordihn.scraptechworkshop.recipe.recycler.RecyclerRecipeSerializer;
 import de.markusbordihn.scraptechworkshop.recipe.recycler.RecyclerRecipeType;
 import net.minecraft.core.Registry;
@@ -41,5 +43,25 @@ public class FabricModRecipes {
         BuiltInRegistries.RECIPE_SERIALIZER,
         new ResourceLocation(Constants.MOD_ID, "recycler"),
         RecyclerRecipeSerializer.INSTANCE);
+
+    Registry.register(
+        BuiltInRegistries.RECIPE_SERIALIZER,
+        new ResourceLocation(Constants.MOD_ID, "energy_cell_shaped"),
+        EnergyCellRecipeSerializer.SHAPED);
+
+    Registry.register(
+        BuiltInRegistries.RECIPE_SERIALIZER,
+        new ResourceLocation(Constants.MOD_ID, "energy_cell_shapeless"),
+        EnergyCellRecipeSerializer.SHAPELESS);
+
+    Registry.register(
+        BuiltInRegistries.RECIPE_SERIALIZER,
+        new ResourceLocation(Constants.MOD_ID, "smelting"),
+        CountedCookingRecipeSerializer.SMELTING);
+
+    Registry.register(
+        BuiltInRegistries.RECIPE_SERIALIZER,
+        new ResourceLocation(Constants.MOD_ID, "blasting"),
+        CountedCookingRecipeSerializer.BLASTING);
   }
 }

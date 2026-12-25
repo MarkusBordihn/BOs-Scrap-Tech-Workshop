@@ -52,11 +52,6 @@ public class ShovelInteractionHandler {
       final Level level,
       final BlockPos blockPos,
       final BlockState blockState) {
-    BlockState aboveState = level.getBlockState(blockPos.above());
-    if (!aboveState.isAir()) {
-      return InteractionResult.PASS;
-    }
-
     BlockState newState = Blocks.DIRT_PATH.defaultBlockState();
     Player player = context.getPlayer();
 

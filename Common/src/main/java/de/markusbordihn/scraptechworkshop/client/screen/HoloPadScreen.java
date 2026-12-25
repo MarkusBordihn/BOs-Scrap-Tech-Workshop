@@ -166,7 +166,7 @@ public class HoloPadScreen extends Screen {
                 button -> replayHololog())
             .bounds(buttonX, buttonY, buttonWidth, buttonHeight)
             .build();
-    replayButton.visible = false;
+    replayButton.visible = this.playbackCompleted;
     this.addRenderableWidget(replayButton);
   }
 
@@ -181,7 +181,7 @@ public class HoloPadScreen extends Screen {
                 button -> this.onClose())
             .bounds(buttonX, buttonY, buttonWidth, buttonHeight)
             .build();
-    closeButton.visible = false;
+    closeButton.visible = this.playbackCompleted;
     this.addRenderableWidget(closeButton);
   }
 
@@ -200,7 +200,7 @@ public class HoloPadScreen extends Screen {
       return;
     }
 
-    // Create player instance with completion callback
+    stopHoloLogPlayback();
     player =
         new HoloLogScreenPlayer(
             data,
@@ -331,12 +331,16 @@ public class HoloPadScreen extends Screen {
   }
 
   @Override
-  public void onClose() {
+  public void removed() {
+    stopHoloLogPlayback();
+    super.removed();
+  }
+
+  private void stopHoloLogPlayback() {
     if (player != null) {
       player.stop();
       player = null;
     }
-    super.onClose();
   }
 
   @Override
@@ -533,7 +537,7 @@ public class HoloPadScreen extends Screen {
   }
 
   private void renderNoContent(final GuiGraphics guiGraphics, final int textX, final int textY) {
-    String message = "No hololog content";
+    Component message = Component.translatable(Constants.TOOLTIP_PREFIX + "holo_cube.empty");
     guiGraphics.drawString(
         font,
         message,

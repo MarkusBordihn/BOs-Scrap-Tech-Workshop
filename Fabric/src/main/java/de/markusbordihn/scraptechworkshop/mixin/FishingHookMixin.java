@@ -39,7 +39,7 @@ public abstract class FishingHookMixin {
 
   @Inject(method = "retrieve", at = @At("RETURN"))
   private void onRetrieve(ItemStack itemStack, CallbackInfoReturnable<Integer> cir) {
-    if ((cir.getReturnValue() == 1 || cir.getReturnValue() == 2)
+    if (cir.getReturnValue() == 1
         && this.getPlayerOwner() instanceof ServerPlayer serverPlayer
         && this.getPlayerOwner().level() instanceof ServerLevel serverLevel) {
       ScrapFishingHandler.handleFishing(serverPlayer, serverLevel, itemStack);

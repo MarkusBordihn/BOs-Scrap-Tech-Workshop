@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:blasting",
+  "type": "scrap_tech_workshop:blasting",
   "category": "misc",
   "cookingtime": 200,
   "experience": 2.0,

@@ -232,7 +232,7 @@ public class RechargeStationBlockEntity extends AbstractWorkshopBlockEntity
 
     int energyToTransfer = Math.min(RECHARGE_RATE, cell.getCapacity() - cell.getEnergy(inputItem));
     cell.setEnergy(inputItem, cell.getEnergy(inputItem) + energyToTransfer);
-    blockEntity.consumeEnergy(ENERGY_CONSUMPTION_PER_TICK);
+    blockEntity.consumeEnergy(energyToTransfer);
     blockEntity.progress = (cell.getEnergy(inputItem) * 100) / cell.getCapacity();
     blockEntity.maxProgress = 100;
     blockEntity.setChanged();
@@ -270,11 +270,7 @@ public class RechargeStationBlockEntity extends AbstractWorkshopBlockEntity
       return RechargeStationStatus.IDLE;
     }
 
-    if (inputItem.getItem() instanceof EmptyEnergyCellBlockItem) {
-      return RechargeStationStatus.CHARGING;
-    }
-
-    if (inputItem.getItem() instanceof EmptyEnergyCellItem) {
+    if (EnergyCell.isSingleEmptyCell(inputItem)) {
       return RechargeStationStatus.CHARGING;
     }
 
@@ -435,6 +431,16 @@ public class RechargeStationBlockEntity extends AbstractWorkshopBlockEntity
   }
 
   @Override
+  public ItemStack getBattery() {
+    return this.container.getItem(RechargeStationSlots.BATTERY_SLOT);
+  }
+
+  @Override
+  public void setBattery(final ItemStack battery) {
+    this.container.setItem(RechargeStationSlots.BATTERY_SLOT, battery);
+  }
+
+  @Override
   public EnergyPowerData getEnergyData() {
     return energyData;
   }
@@ -443,7 +449,6 @@ public class RechargeStationBlockEntity extends AbstractWorkshopBlockEntity
   public void setEnergyData(EnergyPowerData data) {
     ItemStack currentBattery = container.getItem(RechargeStationSlots.BATTERY_SLOT);
     this.energyData = data.withBattery(currentBattery);
-    container.setItem(RechargeStationSlots.BATTERY_SLOT, this.energyData.battery());
     setChanged();
   }
 

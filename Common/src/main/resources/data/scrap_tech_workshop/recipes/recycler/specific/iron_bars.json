@@ -5,8 +5,7 @@
   },
   "primary_output": {
     "item": "scrap_tech_workshop:iron_scrap",
-    "min": 1,
-    "max": 2
+    "count": 1
   },
   "byproducts": [
     {

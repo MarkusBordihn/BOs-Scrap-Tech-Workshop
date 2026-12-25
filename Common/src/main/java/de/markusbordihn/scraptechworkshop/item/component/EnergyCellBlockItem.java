@@ -24,6 +24,7 @@ import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import de.markusbordihn.scraptechworkshop.item.ModItems;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -52,7 +53,7 @@ public class EnergyCellBlockItem extends Item implements EnergyCell {
 
   public EnergyCellBlockItem(
       Properties properties, int initialEnergy, int chargeRate, int dischargeRate) {
-    super(properties.stacksTo(1).durability(CAPACITY_MAH).rarity(Rarity.RARE));
+    super(properties.stacksTo(1).rarity(Rarity.RARE));
     this.initialEnergy = Math.max(1, Math.min(initialEnergy, CAPACITY_MAH));
     this.chargeRate = Math.max(1, chargeRate);
     this.dischargeRate = Math.max(1, dischargeRate);
@@ -85,8 +86,19 @@ public class EnergyCellBlockItem extends Item implements EnergyCell {
   }
 
   @Override
+  public void inventoryTick(
+      ItemStack itemStack, Level level, Entity entity, int slotIndex, boolean isSelected) {
+    EnergyCell.removeZeroDamageTag(itemStack);
+  }
+
+  @Override
   public boolean isBarVisible(ItemStack itemStack) {
     return true;
+  }
+
+  @Override
+  public int getBarWidth(ItemStack itemStack) {
+    return Math.round(MAX_BAR_WIDTH * getEnergyPercentage(itemStack));
   }
 
   @Override

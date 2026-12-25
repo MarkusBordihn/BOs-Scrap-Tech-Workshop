@@ -56,17 +56,14 @@ public class PlayerEvents {
 
       ItemStack holoCube = new ItemStack(holoCubeItem);
 
-      if (player.addItem(holoCube)) {
-        HoloCubePlayerData data = HoloCubePlayerData.create(player.getUUID(), INTRO_HOLOCUBE);
-        storage.addHoloCube(data);
-        log.info(
-            "Gave intro HoloCube to player: {} ({})",
-            player.getName().getString(),
-            player.getUUID());
-      } else {
-        log.warn(
-            "Could not add intro HoloCube to player inventory: {}", player.getName().getString());
+      if (!player.addItem(holoCube)) {
+        player.drop(holoCube, false);
       }
+      storage.addHoloCube(HoloCubePlayerData.create(player.getUUID(), INTRO_HOLOCUBE));
+      log.info(
+          "Gave intro HoloCube to player: {} ({})",
+          player.getName().getString(),
+          player.getUUID());
     }
   }
 }

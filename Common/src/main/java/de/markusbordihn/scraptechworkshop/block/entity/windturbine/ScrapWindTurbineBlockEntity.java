@@ -95,6 +95,7 @@ public class ScrapWindTurbineBlockEntity extends AbstractWorkshopBlockEntity
   private long lastEnergyReceiveTick = 0;
   private long lastEnergyDistributeTick = 0;
   private int tickCounter = 0;
+  private int distributionCount = 0;
 
   public ScrapWindTurbineBlockEntity(final BlockPos blockPos, final BlockState blockState) {
     super(TYPE, blockPos, blockState);
@@ -136,8 +137,7 @@ public class ScrapWindTurbineBlockEntity extends AbstractWorkshopBlockEntity
       blockEntity.powerGeneration = WindCalculator.calculatePowerGeneration(blockEntity.windSpeed);
     }
 
-    if (blockEntity.powerGeneration > 0
-        && blockEntity.tickCounter % ENERGY_GENERATION_INTERVAL == 0) {
+    if (blockEntity.tickCounter % ENERGY_GENERATION_INTERVAL == 0) {
       blockEntity.generateEnergy(blockEntity.powerGeneration);
       blockEntity.updateEnergyFlow(level.getGameTime());
     }
@@ -183,6 +183,11 @@ public class ScrapWindTurbineBlockEntity extends AbstractWorkshopBlockEntity
     if (this.level != null) {
       this.lastEnergyDistributeTick = this.level.getGameTime();
     }
+  }
+
+  @Override
+  public int nextDistributionCount() {
+    return this.distributionCount++;
   }
 
   private ScrapWindTurbineStatus determineStatus() {
@@ -277,6 +282,16 @@ public class ScrapWindTurbineBlockEntity extends AbstractWorkshopBlockEntity
   }
 
   @Override
+  public ItemStack getBattery() {
+    return this.container.getItem(ScrapWindTurbineSlots.ENERGY_TAB_BATTERY_SLOT);
+  }
+
+  @Override
+  public void setBattery(final ItemStack battery) {
+    this.container.setItem(ScrapWindTurbineSlots.ENERGY_TAB_BATTERY_SLOT, battery);
+  }
+
+  @Override
   public EnergyPowerData getEnergyData() {
     return energyData;
   }
@@ -286,7 +301,6 @@ public class ScrapWindTurbineBlockEntity extends AbstractWorkshopBlockEntity
     // Always update with current battery from slot
     ItemStack currentBattery = container.getItem(ScrapWindTurbineSlots.ENERGY_TAB_BATTERY_SLOT);
     this.energyData = data.withBattery(currentBattery);
-    container.setItem(ScrapWindTurbineSlots.ENERGY_TAB_BATTERY_SLOT, this.energyData.battery());
     setChanged();
   }
 

@@ -27,11 +27,10 @@ import de.markusbordihn.scraptechworkshop.data.energy.EnergyPowerData;
 import de.markusbordihn.scraptechworkshop.energy.EnergyPowerConsumer;
 import de.markusbordihn.scraptechworkshop.loot.ScrapLootGenerator;
 import de.markusbordihn.scraptechworkshop.menu.CollectorStationMenu;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -53,6 +52,7 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
 
   public static final String STATE_TIMER_TAG = "StateTimer";
   public static final String BIOME_TAG = "Biome";
+  public static final String PENDING_ITEMS_TAG = "PendingItems";
 
   public static final int BATTERY_SLOT = 0;
   public static final int FIRST_STORAGE_SLOT = 1;
@@ -62,14 +62,12 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
   public static final int LAST_UPGRADE_SLOT = 28;
   public static final int TOTAL_SLOTS = 29;
   private static final Logger log = LogManager.getLogger();
-  private static final int ENERGY_CONSUMPTION_INTERVAL = 20;
   private static final int ITEM_ADDITION_INTERVAL = 10;
-  private static final int ENERGY_CONSUMPTION_AMOUNT = 5;
   private static final float SOUND_VOLUME = 0.5f;
   private static final float SOUND_PITCH = 1.0f;
   private static final String TRANSLATION_KEY = "container.scrap_tech_workshop.collector_station";
   private static final int DATA_STATUS = 0;
-  private static final int DATA_STATE_TIMER = 1;
+  private static final int DATA_PROGRESS_PERCENTAGE = 1;
   private static final int DATA_COUNT = 2;
   private static final int ENERGY_CAPACITY_MAH = 5000;
   private static final int ENERGY_FLOW_DISPLAY_TICKS = 40;
@@ -79,6 +77,7 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
   private final CollectorStationContainer container;
   private final int tickOffset;
   private final ContainerData energyContainerData = createEnergyContainerData();
+  private final NonNullList<ItemStack> pendingItems = NonNullList.create();
   private int stateTimer = 0;
   private final ContainerData containerData =
       new ContainerData() {
@@ -86,16 +85,15 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
         public int get(int index) {
           return switch (index) {
             case DATA_STATUS -> getStatus().ordinal();
-            case DATA_STATE_TIMER -> stateTimer;
+            case DATA_PROGRESS_PERCENTAGE -> getProgressPercentage();
             default -> 0;
           };
         }
 
         @Override
         public void set(int index, int value) {
-          switch (index) {
-            case DATA_STATUS -> setStatus(CollectorStationStatus.values()[value]);
-            case DATA_STATE_TIMER -> stateTimer = value;
+          if (index == DATA_STATUS) {
+            setStatus(CollectorStationStatus.values()[value]);
           }
         }
 
@@ -106,8 +104,6 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
       };
   private EnergyPowerData energyData = EnergyPowerData.empty();
   private String cachedBiome = "";
-  private List<ItemStack> pendingItems = new ArrayList<>();
-  private int processingIndex = 0;
   private long lastEnergyReceiveTick = 0;
   private long lastEnergyDistributeTick = 0;
 
@@ -189,7 +185,8 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
 
     updateEnergyFlow(currentTime);
 
-    if (!hasStableEnergy(CollectorStationConfig.energyPerCycle)) {
+    if (CollectorStationConfig.requiresBattery
+        && !hasStableEnergy(CollectorStationConfig.energyPerCycle)) {
       if (currentStatus != CollectorStationStatus.NO_POWER) {
         setStatus(CollectorStationStatus.NO_POWER);
         stateTimer = 0;
@@ -216,10 +213,6 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
           playSound(level, blockPos, SoundEvents.BEACON_AMBIENT, 0.5f, 1.5f);
         }
 
-        if (stateTimer % ENERGY_CONSUMPTION_INTERVAL == 0) {
-          consumeEnergy(ENERGY_CONSUMPTION_AMOUNT);
-        }
-
         if (stateTimer >= CollectorStationConfig.chargingTime) {
           if (hasSpaceInStorage()) {
             setStatus(CollectorStationStatus.COLLECTING);
@@ -242,7 +235,14 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
         break;
 
       case NO_STORAGE:
-        if (hasSpaceInStorage()) {
+        if (!this.pendingItems.isEmpty()) {
+          if (this.storeNextPendingItem(blockPos)) {
+            this.setStatus(CollectorStationStatus.PROCESSING);
+            this.stateTimer = 0;
+            log.debug("[CollectorStation@{}] Status changed: NO_STORAGE -> PROCESSING", blockPos);
+            this.playSound(level, blockPos, SoundEvents.ITEM_PICKUP, 0.3f, 1.2f);
+          }
+        } else if (hasSpaceInStorage()) {
           setStatus(CollectorStationStatus.COLLECTING);
           stateTimer = 0;
           cachedBiome = level.getBiome(blockPos).unwrapKey().get().location().toString();
@@ -273,12 +273,12 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
         if (stateTimer >= CollectorStationConfig.returningTime) {
           setStatus(CollectorStationStatus.PROCESSING);
           stateTimer = 0;
-          processingIndex = 0;
           log.debug("[CollectorStation@{}] Status changed: RETURNING -> PROCESSING", blockPos);
           playSound(level, blockPos, SoundEvents.ANVIL_LAND, 0.3f, 1.5f);
-          pendingItems = ScrapLootGenerator.generateScrapForBiome(level, blockPos, cachedBiome);
+          this.pendingItems.addAll(
+              ScrapLootGenerator.generateScrapForBiome(level, blockPos, cachedBiome));
           log.debug(
-              "[CollectorStation@{}] Generated {} scrap items to process",
+              "[CollectorStation@{}] {} scrap items to process",
               blockPos,
               pendingItems.size());
         }
@@ -286,21 +286,23 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
 
       case PROCESSING:
         stateTimer += CollectorStationConfig.checkInterval;
-        if (stateTimer % ITEM_ADDITION_INTERVAL == 0 && processingIndex < pendingItems.size()) {
-          ItemStack scrap = pendingItems.get(processingIndex);
-          if (!scrap.isEmpty()) {
-            addSingleScrapItem(scrap, blockPos);
-            playSound(level, blockPos, SoundEvents.ITEM_PICKUP, 0.3f, 1.2f);
+        if (stateTimer % ITEM_ADDITION_INTERVAL == 0 && !this.pendingItems.isEmpty()) {
+          if (!this.storeNextPendingItem(blockPos)) {
+            this.setStatus(CollectorStationStatus.NO_STORAGE);
+            this.stateTimer = 0;
+            log.debug(
+                "[CollectorStation@{}] Status changed: PROCESSING -> NO_STORAGE (storage full)",
+                blockPos);
+            this.playSound(level, blockPos, SoundEvents.IRON_DOOR_CLOSE, SOUND_VOLUME, 0.7f);
+            break;
           }
-          processingIndex++;
+          playSound(level, blockPos, SoundEvents.ITEM_PICKUP, 0.3f, 1.2f);
         }
 
-        if (stateTimer >= CollectorStationConfig.processingTime
-            && processingIndex >= pendingItems.size()) {
+        if (stateTimer >= CollectorStationConfig.processingTime && this.pendingItems.isEmpty()) {
+          this.consumeEnergy(CollectorStationConfig.energyPerCycle);
           setStatus(CollectorStationStatus.CHARGING);
           stateTimer = 0;
-          pendingItems.clear();
-          processingIndex = 0;
           log.debug(
               "[CollectorStation@{}] Status changed: PROCESSING -> CHARGING (cycle complete)",
               blockPos);
@@ -350,38 +352,34 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
     return totalMultiplier;
   }
 
-  private void addSingleScrapItem(final ItemStack scrap, final BlockPos blockPos) {
-    if (scrap.isEmpty()) {
-      return;
-    }
+  private boolean storeNextPendingItem(final BlockPos blockPos) {
+    ItemStack pendingItem = this.pendingItems.get(0);
 
-    for (int i = FIRST_STORAGE_SLOT; i <= LAST_STORAGE_SLOT; i++) {
-      ItemStack slotStack = container.getItem(i);
-      if (slotStack.isEmpty()) {
-        container.setItem(i, scrap.copy());
-        log.debug(
-            "[CollectorStation@{}] Added {} x{} to slot {}",
-            blockPos,
-            scrap.getItem(),
-            scrap.getCount(),
-            i);
-        return;
-      } else if (ItemStack.isSameItemSameTags(slotStack, scrap)
-          && slotStack.getCount() + scrap.getCount() <= slotStack.getMaxStackSize()) {
-        slotStack.grow(scrap.getCount());
-        log.debug(
-            "[CollectorStation@{}] Stacked {} x{} into slot {} (total: {})",
-            blockPos,
-            scrap.getItem(),
-            scrap.getCount(),
-            i,
-            slotStack.getCount());
-        return;
+    for (int i = FIRST_STORAGE_SLOT; i <= LAST_STORAGE_SLOT && !pendingItem.isEmpty(); i++) {
+      ItemStack slotStack = this.container.getItem(i);
+      if (ItemStack.isSameItemSameTags(slotStack, pendingItem)) {
+        int freeSpace = Math.max(0, slotStack.getMaxStackSize() - slotStack.getCount());
+        slotStack.grow(pendingItem.split(freeSpace).getCount());
       }
     }
 
-    log.warn(
-        "[CollectorStation@{}] No space for {} x{}", blockPos, scrap.getItem(), scrap.getCount());
+    for (int i = FIRST_STORAGE_SLOT; i <= LAST_STORAGE_SLOT && !pendingItem.isEmpty(); i++) {
+      if (this.container.getItem(i).isEmpty()) {
+        this.container.setItem(i, pendingItem.split(pendingItem.getMaxStackSize()));
+      }
+    }
+
+    if (!pendingItem.isEmpty()) {
+      log.debug("[CollectorStation@{}] No space for {}", blockPos, pendingItem);
+      return false;
+    }
+
+    this.pendingItems.remove(0);
+    return true;
+  }
+
+  public NonNullList<ItemStack> getPendingItems() {
+    return this.pendingItems;
   }
 
   private void playSound(
@@ -395,8 +393,14 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
     }
   }
 
+  @Override
   public ItemStack getBattery() {
-    return container.getItem(BATTERY_SLOT);
+    return this.container.getItem(BATTERY_SLOT);
+  }
+
+  @Override
+  public void setBattery(final ItemStack battery) {
+    this.container.setItem(BATTERY_SLOT, battery);
   }
 
   @Override
@@ -407,7 +411,6 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
   @Override
   public void setEnergyData(EnergyPowerData data) {
     this.energyData = data.withBattery(container.getItem(BATTERY_SLOT));
-    container.setItem(BATTERY_SLOT, this.energyData.battery());
     setChanged();
   }
 
@@ -453,6 +456,18 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
     }
   }
 
+  private int getProgressPercentage() {
+    int statusDuration =
+        switch (this.getStatus()) {
+          case CHARGING -> CollectorStationConfig.chargingTime;
+          case COLLECTING -> CollectorStationConfig.collectingTime;
+          case RETURNING -> CollectorStationConfig.returningTime;
+          case PROCESSING -> CollectorStationConfig.processingTime;
+          case NO_STORAGE, NO_POWER -> 0;
+        };
+    return statusDuration > 0 ? (int) Math.min(100L, this.stateTimer * 100L / statusDuration) : 0;
+  }
+
   public int getStateTimer() {
     return stateTimer;
   }
@@ -464,6 +479,14 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
     loadEnergyPowerConsumer(compoundTag);
     cachedBiome = compoundTag.getString(BIOME_TAG);
     energyData = getEnergyData();
+    this.pendingItems.clear();
+    if (compoundTag.contains(PENDING_ITEMS_TAG)) {
+      ItemStack.CODEC
+          .listOf()
+          .parse(NbtOps.INSTANCE, compoundTag.get(PENDING_ITEMS_TAG))
+          .resultOrPartial(log::error)
+          .ifPresent(this.pendingItems::addAll);
+    }
   }
 
   @Override
@@ -472,6 +495,13 @@ public class CollectorStationBlockEntity extends AbstractWorkshopBlockEntity
     compoundTag.putInt(STATE_TIMER_TAG, stateTimer);
     saveEnergyPowerConsumer(compoundTag);
     compoundTag.putString(BIOME_TAG, cachedBiome);
+    if (!this.pendingItems.isEmpty()) {
+      ItemStack.CODEC
+          .listOf()
+          .encodeStart(NbtOps.INSTANCE, this.pendingItems)
+          .resultOrPartial(log::error)
+          .ifPresent(pendingItemsTag -> compoundTag.put(PENDING_ITEMS_TAG, pendingItemsTag));
+    }
   }
 
   @Override

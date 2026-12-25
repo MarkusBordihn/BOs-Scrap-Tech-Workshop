@@ -66,7 +66,7 @@ public final class ScrapFishingLootTables {
   }
 
   private static WeightedLootTable<Item> createVanillaRodTable() {
-    return new WeightedLootTable<>(
+    return WeightedLootTable.withEqualChancesIfNoWeightIsSet(
         new WeightedLootTable.Entry<>(
             ModItems.PLASTIC_SCRAP.get(), ScrapFishingConfig.vanillaPlasticWeight),
         new WeightedLootTable.Entry<>(
@@ -84,7 +84,7 @@ public final class ScrapFishingLootTables {
   }
 
   private static WeightedLootTable<Item> createScrapRodTable() {
-    return new WeightedLootTable<>(
+    return WeightedLootTable.withEqualChancesIfNoWeightIsSet(
         new WeightedLootTable.Entry<>(
             ModItems.METAL_SCRAP.get(), ScrapFishingConfig.scrapRodMetalWeight),
         new WeightedLootTable.Entry<>(
@@ -104,7 +104,7 @@ public final class ScrapFishingLootTables {
   }
 
   private static WeightedLootTable<Item> createMagnetRodTable() {
-    return new WeightedLootTable<>(
+    return WeightedLootTable.withEqualChancesIfNoWeightIsSet(
         new WeightedLootTable.Entry<>(
             ModItems.CIRCUIT_SCRAP.get(), ScrapFishingConfig.magnetRodCircuitWeight),
         new WeightedLootTable.Entry<>(

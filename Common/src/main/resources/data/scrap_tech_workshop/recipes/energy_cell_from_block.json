@@ -1,5 +1,5 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "scrap_tech_workshop:energy_cell_shapeless",
   "ingredients": [
     {
       "item": "scrap_tech_workshop:energy_cell_block"

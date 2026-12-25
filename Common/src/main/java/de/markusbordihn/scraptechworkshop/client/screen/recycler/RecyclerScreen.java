@@ -241,6 +241,10 @@ public class RecyclerScreen extends BaseContainerScreen<RecyclerMenu> {
       guiGraphics.renderTooltip(this.font, Component.translatable(TRANSLATION_INPUT_SLOT), x, y);
     }
 
+    if (this.isHoveringFilledSlot()) {
+      return;
+    }
+
     // Output area tooltip
     if (relativeX >= OUTPUT_AREA_X
         && relativeX <= OUTPUT_AREA_X + 54

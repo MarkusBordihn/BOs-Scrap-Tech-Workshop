@@ -42,7 +42,7 @@ public class ScrapPileConfig extends Config {
  Pile Settings:
  - max_size: Maximum size of a scrap pile (1-4)
  - decay_enabled: Enable/disable time-based decay
- - decay_chance: Chance per random tick for decay (higher = faster decay)
+ - decay_chance: Chance per random tick for decay as 1 in N (higher = slower decay)
  - auto_pickup_enabled: Enable pickup when walking over piles
  - auto_pickup_delay_ticks: Delay in ticks between automatic pickups (default: 20 = 1 second, 0 = instant complete pickup)
  - auto_merge_enabled: Enable automatic merging of adjacent piles
@@ -116,9 +116,9 @@ public class ScrapPileConfig extends Config {
         parseConfigValue(properties, "spawn_darkness_required", spawnDarknessRequired);
 
     // Parse pile settings
-    maxSize = parseConfigValue(properties, "max_size", maxSize);
+    maxSize = Math.max(1, Math.min(4, parseConfigValue(properties, "max_size", maxSize)));
     decayEnabled = parseConfigValue(properties, "decay_enabled", decayEnabled);
-    decayChance = parseConfigValue(properties, "decay_chance", decayChance);
+    decayChance = Math.max(1, parseConfigValue(properties, "decay_chance", decayChance));
     autoPickupEnabled = parseConfigValue(properties, "auto_pickup_enabled", autoPickupEnabled);
     autoPickupDelayTicks =
         parseConfigValue(properties, "auto_pickup_delay_ticks", autoPickupDelayTicks);
@@ -127,27 +127,30 @@ public class ScrapPileConfig extends Config {
     fortuneEnabled = parseConfigValue(properties, "fortune_enabled", fortuneEnabled);
 
     // Parse loot weights
-    alloyScrapWeight = parseConfigValue(properties, "alloy_scrap_weight", alloyScrapWeight);
-    metalScrapWeight = parseConfigValue(properties, "metal_scrap_weight", metalScrapWeight);
-    ironScrapWeight = parseConfigValue(properties, "iron_scrap_weight", ironScrapWeight);
-    copperScrapWeight = parseConfigValue(properties, "copper_scrap_weight", copperScrapWeight);
-    goldScrapWeight = parseConfigValue(properties, "gold_scrap_weight", goldScrapWeight);
-    techScrapWeight = parseConfigValue(properties, "tech_scrap_weight", techScrapWeight);
-    circuitScrapWeight = parseConfigValue(properties, "circuit_scrap_weight", circuitScrapWeight);
-    coilScrapWeight = parseConfigValue(properties, "coil_scrap_weight", coilScrapWeight);
-    capacitorScrapWeight =
-        parseConfigValue(properties, "capacitor_scrap_weight", capacitorScrapWeight);
+    alloyScrapWeight = parseWeight(properties, "alloy_scrap_weight", alloyScrapWeight);
+    metalScrapWeight = parseWeight(properties, "metal_scrap_weight", metalScrapWeight);
+    ironScrapWeight = parseWeight(properties, "iron_scrap_weight", ironScrapWeight);
+    copperScrapWeight = parseWeight(properties, "copper_scrap_weight", copperScrapWeight);
+    goldScrapWeight = parseWeight(properties, "gold_scrap_weight", goldScrapWeight);
+    techScrapWeight = parseWeight(properties, "tech_scrap_weight", techScrapWeight);
+    circuitScrapWeight = parseWeight(properties, "circuit_scrap_weight", circuitScrapWeight);
+    coilScrapWeight = parseWeight(properties, "coil_scrap_weight", coilScrapWeight);
+    capacitorScrapWeight = parseWeight(properties, "capacitor_scrap_weight", capacitorScrapWeight);
     energyCellScrapWeight =
-        parseConfigValue(properties, "energy_cell_scrap_weight", energyCellScrapWeight);
-    crystalScrapWeight = parseConfigValue(properties, "crystal_scrap_weight", crystalScrapWeight);
+        parseWeight(properties, "energy_cell_scrap_weight", energyCellScrapWeight);
+    crystalScrapWeight = parseWeight(properties, "crystal_scrap_weight", crystalScrapWeight);
     insulationScrapWeight =
-        parseConfigValue(properties, "insulation_scrap_weight", insulationScrapWeight);
-    luminousScrapWeight =
-        parseConfigValue(properties, "luminous_scrap_weight", luminousScrapWeight);
-    plasticScrapWeight = parseConfigValue(properties, "plastic_scrap_weight", plasticScrapWeight);
-    woodScrapWeight = parseConfigValue(properties, "wood_scrap_weight", woodScrapWeight);
+        parseWeight(properties, "insulation_scrap_weight", insulationScrapWeight);
+    luminousScrapWeight = parseWeight(properties, "luminous_scrap_weight", luminousScrapWeight);
+    plasticScrapWeight = parseWeight(properties, "plastic_scrap_weight", plasticScrapWeight);
+    woodScrapWeight = parseWeight(properties, "wood_scrap_weight", woodScrapWeight);
 
     // Update config file if needed
     updateConfigFileIfChanged(configFile, CONFIG_FILE_HEADER, properties, unmodifiedProperties);
+  }
+
+  private static int parseWeight(
+      final Properties properties, final String key, final int defaultWeight) {
+    return Math.max(0, parseConfigValue(properties, key, defaultWeight));
   }
 }

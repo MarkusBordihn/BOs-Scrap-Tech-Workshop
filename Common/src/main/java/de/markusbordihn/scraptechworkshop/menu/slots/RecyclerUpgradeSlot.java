@@ -32,4 +32,9 @@ public class RecyclerUpgradeSlot extends Slot {
   public boolean mayPlace(ItemStack stack) {
     return container.canPlaceItem(this.index, stack);
   }
+
+  @Override
+  public int getMaxStackSize() {
+    return 1;
+  }
 }

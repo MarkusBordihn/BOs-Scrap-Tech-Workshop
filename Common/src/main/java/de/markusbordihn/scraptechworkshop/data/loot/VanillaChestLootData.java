@@ -58,11 +58,11 @@ public class VanillaChestLootData {
               new ResourceLocation("minecraft", "chests/shipwreck_supply"),
               new ResourceLocation(Constants.MOD_ID, "inject/chests/shipwreck_supply")),
           Map.entry(
-              new ResourceLocation("minecraft", "chests/ocean_ruin_cold"),
-              new ResourceLocation(Constants.MOD_ID, "inject/chests/ocean_ruin_cold")),
+              new ResourceLocation("minecraft", "chests/underwater_ruin_small"),
+              new ResourceLocation(Constants.MOD_ID, "inject/chests/underwater_ruin_small")),
           Map.entry(
-              new ResourceLocation("minecraft", "chests/ocean_ruin_warm"),
-              new ResourceLocation(Constants.MOD_ID, "inject/chests/ocean_ruin_warm")),
+              new ResourceLocation("minecraft", "chests/underwater_ruin_big"),
+              new ResourceLocation(Constants.MOD_ID, "inject/chests/underwater_ruin_big")),
           Map.entry(
               new ResourceLocation("minecraft", "chests/desert_pyramid"),
               new ResourceLocation(Constants.MOD_ID, "inject/chests/desert_pyramid")));

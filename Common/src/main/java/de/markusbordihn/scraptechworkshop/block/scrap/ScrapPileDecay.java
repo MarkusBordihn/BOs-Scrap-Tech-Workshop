@@ -56,11 +56,7 @@ public class ScrapPileDecay {
           variant);
     } else {
       serverLevel.removeBlock(blockPos, false);
-      try {
-        ScrapPileSpawner.decrementChunkCount(new ChunkPos(blockPos));
-      } catch (Exception e) {
-        // Silent error handling
-      }
+      ScrapPileSpawner.decrementChunkCount(serverLevel, new ChunkPos(blockPos));
       log.debug(
           "Scrap pile completely decayed at {} in dimension {} - Removed, Variant: {}",
           blockPos,

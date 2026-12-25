@@ -20,6 +20,7 @@
 package de.markusbordihn.scraptechworkshop.block.scrap;
 
 import de.markusbordihn.scraptechworkshop.Constants;
+import de.markusbordihn.scraptechworkshop.config.ScrapPileConfig;
 import de.markusbordihn.scraptechworkshop.data.ScrapPileVariant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +32,6 @@ import org.apache.logging.log4j.Logger;
 
 public class ScrapPileMerger {
   private static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
-  private static final int MAX_SIZE = 4;
 
   private ScrapPileMerger() {}
 
@@ -39,6 +39,10 @@ public class ScrapPileMerger {
       final Level level, final BlockPos pos, final BlockState state) {
     final ScrapPileVariant variant = state.getValue(ScrapPileBlock.VARIANT);
     final int currentSize = state.getValue(ScrapPileBlock.SIZE);
+    final int freeSize = ScrapPileConfig.maxSize - currentSize;
+    if (freeSize <= 0) {
+      return false;
+    }
 
     for (final Direction direction : Direction.Plane.HORIZONTAL) {
       final BlockPos neighborPos = pos.relative(direction);
@@ -47,30 +51,26 @@ public class ScrapPileMerger {
       if (neighborState.getBlock() instanceof ScrapPileBlock
           && neighborState.getValue(ScrapPileBlock.VARIANT) == variant) {
         final int neighborSize = neighborState.getValue(ScrapPileBlock.SIZE);
-        final int totalSize = currentSize + neighborSize;
-        if (totalSize <= MAX_SIZE) {
-          level.setBlock(pos, state.setValue(ScrapPileBlock.SIZE, totalSize), Block.UPDATE_ALL);
+        final int movedSize = Math.min(freeSize, neighborSize);
+        final int remainingSize = neighborSize - movedSize;
+        level.setBlock(
+            pos, state.setValue(ScrapPileBlock.SIZE, currentSize + movedSize), Block.UPDATE_ALL);
+        if (remainingSize == 0) {
           level.removeBlock(neighborPos, false);
-          log.debug(
-              "Merged scrap piles at {} and {} in dimension {} - Combined size: {}, Variant: {}",
-              pos,
-              neighborPos,
-              level.dimension().location(),
-              totalSize,
-              variant);
         } else {
-          final int overflow = totalSize - MAX_SIZE;
-          level.setBlock(pos, state.setValue(ScrapPileBlock.SIZE, MAX_SIZE), Block.UPDATE_ALL);
           level.setBlock(
-              neighborPos, neighborState.setValue(ScrapPileBlock.SIZE, overflow), Block.UPDATE_ALL);
-          log.debug(
-              "Partially merged scrap piles at {} and {} in dimension {} - Main: 4, Overflow: {}, Variant: {}",
-              pos,
               neighborPos,
-              level.dimension().location(),
-              overflow,
-              variant);
+              neighborState.setValue(ScrapPileBlock.SIZE, remainingSize),
+              Block.UPDATE_ALL);
         }
+        log.debug(
+            "Merged scrap pile at {} into {} in dimension {} - Size: {}, Remaining: {}, Variant: {}",
+            neighborPos,
+            pos,
+            level.dimension().location(),
+            currentSize + movedSize,
+            remainingSize,
+            variant);
         return true;
       }
     }

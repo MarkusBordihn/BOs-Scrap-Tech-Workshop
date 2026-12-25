@@ -21,41 +21,29 @@ package de.markusbordihn.scraptechworkshop.energy;
 
 public final class EnergyConverter {
 
-  public static final float BASE_VOLTAGE = 3.2f;
-  public static final float MILLIAMPERE_HOUR_TO_WATT_HOUR = BASE_VOLTAGE / 1000f;
-  public static final float WATT_HOUR_TO_FORGE_ENERGY = 1000f;
-  public static final float FORGE_ENERGY_TO_MEKANISM_JOULES = 2.5f;
-  public static final float MEKANISM_JOULES_TO_FORGE_ENERGY = 0.4f;
-  public static final float MILLIAMPERE_HOUR_TO_FORGE_ENERGY =
-    MILLIAMPERE_HOUR_TO_WATT_HOUR * WATT_HOUR_TO_FORGE_ENERGY;
-  public static final float MILLIAMPERE_HOUR_TO_MEKANISM_JOULES =
-    MILLIAMPERE_HOUR_TO_FORGE_ENERGY * FORGE_ENERGY_TO_MEKANISM_JOULES;
-  public static final float MEKANISM_JOULES_TO_MILLIAMPERE_HOUR =
-    1.0f / MILLIAMPERE_HOUR_TO_MEKANISM_JOULES;
+  private static final long FORGE_ENERGY_PER_FIVE_MILLIAMPERE_HOURS = 16L;
+  private static final long FIVE_MILLIAMPERE_HOURS = 5L;
 
   private EnergyConverter() {}
 
   public static int milliampereHourToForgeEnergy(int milliampereHour) {
-    return Math.round(milliampereHour * MILLIAMPERE_HOUR_TO_FORGE_ENERGY);
+    return (int)
+        (milliampereHour * FORGE_ENERGY_PER_FIVE_MILLIAMPERE_HOURS / FIVE_MILLIAMPERE_HOURS);
+  }
+
+  public static int milliampereHourToForgeEnergyRoundedUp(int milliampereHour) {
+    return (int)
+        ((milliampereHour * FORGE_ENERGY_PER_FIVE_MILLIAMPERE_HOURS + FIVE_MILLIAMPERE_HOURS - 1)
+            / FIVE_MILLIAMPERE_HOURS);
   }
 
   public static int forgeEnergyToMilliampereHour(int forgeEnergy) {
-    return Math.round(forgeEnergy / MILLIAMPERE_HOUR_TO_FORGE_ENERGY);
+    return (int) (forgeEnergy * FIVE_MILLIAMPERE_HOURS / FORGE_ENERGY_PER_FIVE_MILLIAMPERE_HOURS);
   }
 
-  public static long milliampereHourToMekanismJoules(int milliampereHour) {
-    return Math.round(milliampereHour * MILLIAMPERE_HOUR_TO_MEKANISM_JOULES);
-  }
-
-  public static int mekanismJoulesToMilliampereHour(long joules) {
-    return Math.round(joules * MEKANISM_JOULES_TO_MILLIAMPERE_HOUR);
-  }
-
-  public static long forgeEnergyToMekanismJoules(int forgeEnergy) {
-    return Math.round(forgeEnergy * FORGE_ENERGY_TO_MEKANISM_JOULES);
-  }
-
-  public static int mekanismJoulesToForgeEnergy(long joules) {
-    return Math.round(joules * MEKANISM_JOULES_TO_FORGE_ENERGY);
+  public static int forgeEnergyToMilliampereHourRoundedUp(int forgeEnergy) {
+    return (int)
+        ((forgeEnergy * FIVE_MILLIAMPERE_HOURS + FORGE_ENERGY_PER_FIVE_MILLIAMPERE_HOURS - 1)
+            / FORGE_ENERGY_PER_FIVE_MILLIAMPERE_HOURS);
   }
 }

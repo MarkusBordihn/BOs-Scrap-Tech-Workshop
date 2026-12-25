@@ -22,7 +22,6 @@ package de.markusbordihn.scraptechworkshop.energy;
 import de.markusbordihn.scraptechworkshop.data.energy.BatteryStatus;
 import de.markusbordihn.scraptechworkshop.data.energy.EnergyData;
 import de.markusbordihn.scraptechworkshop.data.energy.EnergyStatus;
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
 import net.minecraft.world.item.ItemStack;
 
 public final class EnergyManager {
@@ -58,10 +57,8 @@ public final class EnergyManager {
 
   public static boolean hasEnergyFromBattery(
       final ItemStack itemStack, final int maxEnergy, final ItemStack battery, final int amount) {
-    if (!(battery.getItem() instanceof EnergyCellItem batteryItem)) {
-      return false;
-    }
-    return batteryItem.getEnergy(battery) >= amount;
+    return battery.getItem() instanceof EnergyCell energyCell
+        && energyCell.hasEnergy(battery, amount);
   }
 
   public static void syncEnergyWithBattery(

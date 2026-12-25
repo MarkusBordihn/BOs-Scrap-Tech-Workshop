@@ -72,8 +72,12 @@ public class ForgeMenuOpener implements MenuManager.MenuOpener {
 
   @Override
   public void openItemMenu(Player player, ItemStack itemStack, InteractionHand hand) {
-    if (player instanceof ServerPlayer) {
-      player.openMenu(new ScrapMultitoolMenuProvider(itemStack, hand));
+    if (player instanceof ServerPlayer serverPlayer) {
+      ScrapMultitoolMenuProvider menuProvider = new ScrapMultitoolMenuProvider(itemStack, hand);
+      NetworkHooks.openScreen(
+          serverPlayer,
+          menuProvider,
+          buffer -> menuProvider.writeScreenOpeningData(serverPlayer, buffer));
     }
   }
 }

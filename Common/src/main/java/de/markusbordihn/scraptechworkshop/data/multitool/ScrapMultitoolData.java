@@ -19,7 +19,7 @@
 
 package de.markusbordihn.scraptechworkshop.data.multitool;
 
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
@@ -142,8 +142,8 @@ public record ScrapMultitoolData(
       return BatteryLevel.BATTERY_LEVEL_0;
     }
 
-    if (battery.getItem() instanceof EnergyCellItem batteryItem) {
-      float percentage = batteryItem.getEnergyPercentage(battery);
+    if (battery.getItem() instanceof EnergyCell energyCell) {
+      float percentage = energyCell.getEnergyPercentage(battery);
       if (percentage >= 1.0f) return BatteryLevel.BATTERY_LEVEL_100;
       if (percentage >= 0.75f) return BatteryLevel.BATTERY_LEVEL_75;
       if (percentage >= 0.5f) return BatteryLevel.BATTERY_LEVEL_50;

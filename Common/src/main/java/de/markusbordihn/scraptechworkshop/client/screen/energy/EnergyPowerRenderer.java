@@ -28,6 +28,8 @@ import de.markusbordihn.scraptechworkshop.menu.EnergyPowerGeneratorMenu;
 import de.markusbordihn.scraptechworkshop.menu.EnergyPowerMenu;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -62,11 +64,14 @@ public class EnergyPowerRenderer {
   public static final int TEXTURE_HEIGHT = 64;
   public static final int STATUS_ICON_U_OFFSET = 5;
   public static final float DEFAULT_VOLTAGE = 3.2f;
-  private static final int[] receiveHistory = new int[20];
-  private static final int[] distributeHistory = new int[20];
+  private static final int EXTERNAL_ICON_GAP = 9;
+  private static final String TRANSLATION_KEY_PREFIX = Constants.GUI_PREFIX + "energy_tab.";
+  private static final String TRANSLATION_BATTERY_PREFIX = TRANSLATION_KEY_PREFIX + "battery.";
+  private static final String TRANSLATION_EXTERNAL_PREFIX = TRANSLATION_KEY_PREFIX + "external.";
+  private static final String TRANSLATION_ENERGY_PER_TICK =
+      TRANSLATION_KEY_PREFIX + "energy_per_tick";
   private static final ResourceLocation ENERGY_POWER_GUI_TEXTURE =
       new ResourceLocation(Constants.MOD_ID, "textures/gui/energy_power_gui.png");
-  private static int historyIndex = 0;
 
   private EnergyPowerRenderer() {}
 
@@ -98,7 +103,7 @@ public class EnergyPowerRenderer {
     renderExternalFlowIcon(
         guiGraphics,
         screenX + ENERGY_BAR_X,
-        screenY + ENERGY_BAR_Y + ENERGY_BAR_HEIGHT + 9,
+        screenY + ENERGY_BAR_Y + ENERGY_BAR_HEIGHT + EXTERNAL_ICON_GAP,
         externalFlowStatus);
   }
 
@@ -141,32 +146,30 @@ public class EnergyPowerRenderer {
         STATUS_ICON_Y_OFFSET,
         STATUS_ICON_SIZE,
         STATUS_ICON_SIZE)) {
-      Component statusTooltip = Component.literal("Status: " + flowStatus.name());
+      Component statusTooltip =
+          Component.translatable(
+              TRANSLATION_BATTERY_PREFIX + flowStatus.name().toLowerCase(Locale.ROOT));
       guiGraphics.renderTooltip(font, statusTooltip, mouseX, mouseY);
     } else if (isMouseOverArea(
         relativeX,
         relativeY,
         ENERGY_BAR_X,
-        ENERGY_BAR_Y + ENERGY_BAR_HEIGHT + 2,
+        ENERGY_BAR_Y + ENERGY_BAR_HEIGHT + EXTERNAL_ICON_GAP,
         STATUS_ICON_SIZE,
         STATUS_ICON_SIZE)) {
       List<Component> tooltip = new ArrayList<>();
-      tooltip.add(Component.literal("External: " + externalFlowStatus.name()));
-      if (externalFlowStatus == ExternalEnergyFlowStatus.ENERGY_IN && receiveAmount > 0) {
-        receiveHistory[historyIndex] = receiveAmount;
-        int avgReceive = calculateAverage(receiveHistory);
-        int perSecond = avgReceive * 20;
-        tooltip.add(Component.literal("§aReceiving: " + perSecond + " mAh/s"));
-        tooltip.add(Component.literal("§8(" + receiveAmount + " mAh/tick)"));
-      } else if (externalFlowStatus == ExternalEnergyFlowStatus.ENERGY_OUT
-          && distributeAmount > 0) {
-        distributeHistory[historyIndex] = distributeAmount;
-        int avgDistribute = calculateAverage(distributeHistory);
-        int perSecond = avgDistribute * 20;
-        tooltip.add(Component.literal("§cDistributing: " + perSecond + " mAh/s"));
-        tooltip.add(Component.literal("§8(" + distributeAmount + " mAh/tick)"));
+      tooltip.add(
+          Component.translatable(
+              TRANSLATION_EXTERNAL_PREFIX + externalFlowStatus.name().toLowerCase(Locale.ROOT)));
+      if (externalFlowStatus != ExternalEnergyFlowStatus.IDLE) {
+        int transferredEnergy =
+            externalFlowStatus == ExternalEnergyFlowStatus.ENERGY_IN
+                ? receiveAmount
+                : distributeAmount;
+        tooltip.add(
+            Component.translatable(TRANSLATION_ENERGY_PER_TICK, transferredEnergy)
+                .withStyle(ChatFormatting.DARK_GRAY));
       }
-      historyIndex = (historyIndex + 1) % 20;
       guiGraphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
     } else if (isMouseOverArea(
         relativeX, relativeY, ENERGY_BAR_X, ENERGY_BAR_Y, ENERGY_BAR_WIDTH, ENERGY_BAR_HEIGHT)) {
@@ -342,17 +345,5 @@ public class EnergyPowerRenderer {
       return ExternalEnergyFlowStatus.ENERGY_OUT;
     }
     return ExternalEnergyFlowStatus.IDLE;
-  }
-
-  private static int calculateAverage(final int[] values) {
-    int sum = 0;
-    int count = 0;
-    for (int value : values) {
-      if (value > 0) {
-        sum += value;
-        count++;
-      }
-    }
-    return count > 0 ? sum / count : 0;
   }
 }

@@ -76,7 +76,8 @@ public class CreativeScrapMultitoolItem extends ScrapMultitoolItem {
     tooltipComponents.add(
         Component.translatable(Constants.ITEM_PREFIX + "scrap_multitool.description"));
     tooltipComponents.add(
-        Component.literal("Energy: ∞ (Creative)").withStyle(style -> style.withColor(0x00FFFF)));
+        Component.translatable(Constants.ITEM_PREFIX + "creative_scrap_multitool.energy")
+            .withStyle(style -> style.withColor(0x00FFFF)));
 
     ScrapMultitoolData data = ScrapMultitoolData.fromItemStack(itemStack);
     ToolMode activeMode = ToolMode.fromId(data.activeMode());
@@ -84,7 +85,7 @@ public class CreativeScrapMultitoolItem extends ScrapMultitoolItem {
         Component.translatable(activeMode.getTranslationKey())
             .withStyle(style -> style.withColor(activeMode.getColor())));
     tooltipComponents.add(
-        Component.literal("Shift + Right-click to configure")
+        Component.translatable(TRANSLATION_CONFIGURE_HINT)
             .withStyle(style -> style.withItalic(true)));
   }
 }

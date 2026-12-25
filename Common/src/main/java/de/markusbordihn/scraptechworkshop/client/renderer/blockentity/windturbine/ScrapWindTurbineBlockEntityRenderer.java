@@ -26,8 +26,8 @@ import de.markusbordihn.scraptechworkshop.block.multiblock.MultiBlockStructure;
 import de.markusbordihn.scraptechworkshop.block.windturbine.ScrapWindTurbineBlock;
 import de.markusbordihn.scraptechworkshop.data.windturbine.ScrapWindTurbineStatus;
 import de.markusbordihn.scraptechworkshop.item.ModItems;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -42,7 +42,8 @@ public class ScrapWindTurbineBlockEntityRenderer
 
   private final ItemRenderer itemRenderer;
   private final ItemStack bladesItem;
-  private final Map<ScrapWindTurbineBlockEntity, Float> rotationMap = new HashMap<>();
+  private final Map<ScrapWindTurbineBlockEntity, BladeRotation> bladeRotations =
+      new WeakHashMap<>();
 
   public ScrapWindTurbineBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     this.itemRenderer = context.getItemRenderer();
@@ -72,16 +73,7 @@ public class ScrapWindTurbineBlockEntityRenderer
     poseStack.translate(0.5, 1.0, 0.5);
     poseStack.scale(2f, 2f, 2f);
 
-    // Track rotation client-side per block entity
-    float rotation = rotationMap.getOrDefault(blockEntity, 0.0f);
-    if (blockEntity.getWindSpeed() > 0) {
-      rotation += partialTick * blockEntity.getWindSpeed() * 0.05f;
-      if (rotation > 3600.0f) {
-        rotation -= 3600.0f;
-      }
-      rotationMap.put(blockEntity, rotation);
-    }
-    poseStack.mulPose(Axis.YP.rotationDegrees(rotation));
+    poseStack.mulPose(Axis.YP.rotationDegrees(this.advanceRotation(blockEntity, partialTick)));
 
     itemRenderer.renderStatic(
         bladesItem,
@@ -93,5 +85,16 @@ public class ScrapWindTurbineBlockEntityRenderer
         blockEntity.getLevel(),
         0);
     poseStack.popPose();
+  }
+
+  private float advanceRotation(
+      final ScrapWindTurbineBlockEntity blockEntity, final float partialTick) {
+    double currentTick = blockEntity.getLevel().getGameTime() + (double) partialTick;
+    BladeRotation bladeRotation =
+        this.bladeRotations
+            .getOrDefault(blockEntity, new BladeRotation(0.0f, currentTick))
+            .advanceTo(currentTick, blockEntity.getWindSpeed());
+    this.bladeRotations.put(blockEntity, bladeRotation);
+    return bladeRotation.degrees();
   }
 }

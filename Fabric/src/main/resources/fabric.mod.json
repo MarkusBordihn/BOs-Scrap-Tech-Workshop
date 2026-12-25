@@ -8,7 +8,7 @@
     "Markus Bordihn"
   ],
   "contact": {
-    "homepage": "https://curseforge.com/minecraft/mc-mods/scrap_tech_workshop",
+    "homepage": "https://www.curseforge.com/minecraft/mc-mods/scrap-tech-workshop",
     "issues": "https://github.com/MarkusBordihn/BOs-Scrap-Tech-Workshop/issues"
   },
   "license": "MIT",
@@ -20,9 +20,6 @@
     ],
     "client": [
       "de.markusbordihn.scraptechworkshop.ScrapTechWorkshopClient"
-    ],
-    "fabric-gametest": [
-      "de.markusbordihn.scraptechworkshop.gametest.SmokeTest"
     ]
   },
   "mixins": [

@@ -145,17 +145,11 @@ public class ReplicantTestLampBlock extends Block {
       boolean isMoving) {
     if (!level.isClientSide) {
       boolean hasRedstoneSignal = level.hasNeighborSignal(blockPos);
-      boolean isPowered = blockState.getValue(POWERED);
-
-      if (hasRedstoneSignal != isPowered) {
-        level.setBlock(blockPos, blockState.setValue(POWERED, hasRedstoneSignal), Block.UPDATE_ALL);
-      }
-
-      if (isPowered || hasRedstoneSignal) {
-        boolean shouldBeLit = level.hasNeighborSignal(blockPos);
-        if (blockState.getValue(LIT) != shouldBeLit) {
-          level.setBlock(blockPos, blockState.setValue(LIT, shouldBeLit), Block.UPDATE_ALL);
-        }
+      if (hasRedstoneSignal != blockState.getValue(POWERED)) {
+        level.setBlock(
+            blockPos,
+            blockState.setValue(POWERED, hasRedstoneSignal).setValue(LIT, hasRedstoneSignal),
+            Block.UPDATE_ALL);
       }
     }
   }
@@ -169,7 +163,7 @@ public class ReplicantTestLampBlock extends Block {
     return this.defaultBlockState()
         .setValue(FACING, context.getHorizontalDirection().getOpposite())
         .setValue(POWERED, hasRedstoneSignal)
-        .setValue(LIT, !hasRedstoneSignal);
+        .setValue(LIT, hasRedstoneSignal);
   }
 
   @Override

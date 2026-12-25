@@ -19,7 +19,8 @@
 
 package de.markusbordihn.scraptechworkshop.block.entity.recycler;
 
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
+import de.markusbordihn.scraptechworkshop.item.upgrade.SpeedUpgradeItem;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.ContainerHelper;
@@ -94,7 +95,10 @@ public class RecyclerContainer implements WorldlyContainer {
   @Override
   public boolean canPlaceItem(final int slot, final ItemStack itemStack) {
     if (slot == RecyclerSlots.BATTERY_SLOT) {
-      return itemStack.getItem() instanceof EnergyCellItem;
+      return EnergyCell.isChargedOrEmptyCell(itemStack);
+    }
+    if (slot >= RecyclerSlots.FIRST_UPGRADE_SLOT && slot <= RecyclerSlots.LAST_UPGRADE_SLOT) {
+      return itemStack.getItem() instanceof SpeedUpgradeItem;
     }
     return slot == RecyclerSlots.INPUT_SLOT;
   }

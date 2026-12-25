@@ -23,9 +23,8 @@ import static de.markusbordihn.scraptechworkshop.block.entity.collectorstation.C
 
 import de.markusbordihn.scraptechworkshop.Constants;
 import de.markusbordihn.scraptechworkshop.block.entity.collectorstation.CollectorStationBlockEntity;
-import de.markusbordihn.scraptechworkshop.config.CollectorStationConfig;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import de.markusbordihn.scraptechworkshop.energy.EnergyPowerConsumer;
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
 import de.markusbordihn.scraptechworkshop.menu.slots.CollectorStationStorageSlot;
 import de.markusbordihn.scraptechworkshop.menu.slots.CollectorStationUpgradeSlot;
 import de.markusbordihn.scraptechworkshop.menu.slots.DummySlot;
@@ -200,16 +199,15 @@ public class CollectorStationMenu extends EnergyPowerMenu {
         }
       } else {
         // From player inventory to collector station
-        if (slotStack.getItem() instanceof EnergyCellItem) {
-          // Try to move battery to battery slot
-          if (!this.moveItemStackTo(slotStack, BATTERY_SLOT, BATTERY_SLOT + 1, false)) {
+        if (EnergyCell.isChargedOrEmptyCell(slotStack)) {
+          if (!this.moveOneItemToEmptySlot(slotStack, BATTERY_SLOT, BATTERY_SLOT + 1)) {
             return ItemStack.EMPTY;
           }
-        } else {
-          // Try to move to storage slots
-          if (!this.moveItemStackTo(slotStack, FIRST_STORAGE_SLOT, LAST_STORAGE_SLOT + 1, false)) {
-            return ItemStack.EMPTY;
-          }
+        } else if (!this.moveOneItemToEmptySlot(
+                slotStack, FIRST_UPGRADE_SLOT, LAST_UPGRADE_SLOT + 1)
+            && !this.moveItemStackTo(
+                slotStack, FIRST_STORAGE_SLOT, LAST_STORAGE_SLOT + 1, false)) {
+          return ItemStack.EMPTY;
         }
       }
 
@@ -238,22 +236,8 @@ public class CollectorStationMenu extends EnergyPowerMenu {
     return additionalData.get(0);
   }
 
-  public int getStateTimer() {
-    return additionalData.get(1);
-  }
-
-  public int getCollectionProgress() {
-    return additionalData.get(1);
-  }
-
-  public int getMaxCollectionTime() {
-    return switch (getStatus()) {
-      case 0 -> CollectorStationConfig.chargingTime;
-      case 1 -> CollectorStationConfig.collectingTime;
-      case 2 -> CollectorStationConfig.returningTime;
-      case 3 -> CollectorStationConfig.processingTime;
-      default -> CollectorStationConfig.collectingTime;
-    };
+  public int getProgressPercentage() {
+    return this.additionalData.get(1);
   }
 
   public CollectorStationBlockEntity getBlockEntity() {

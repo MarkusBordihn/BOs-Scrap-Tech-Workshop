@@ -24,6 +24,7 @@ import com.mojang.math.Axis;
 import de.markusbordihn.scraptechworkshop.block.collectorstation.CollectorStationBlock;
 import de.markusbordihn.scraptechworkshop.block.entity.collectorstation.CollectorStationBlockEntity;
 import de.markusbordihn.scraptechworkshop.client.entity.ClientCollectorStationRobotManager;
+import de.markusbordihn.scraptechworkshop.client.renderer.blockentity.FrameRateIndependentParticles;
 import de.markusbordihn.scraptechworkshop.data.collectorstation.CollectorStationStatus;
 import de.markusbordihn.scraptechworkshop.data.robot.RobotRenderInfo;
 import de.markusbordihn.scraptechworkshop.entity.robot.collectorstationrobot.CollectorStationRobotStaticEntity;
@@ -103,7 +104,9 @@ public class CollectorStationBlockEntityRenderer
       return;
     }
 
-    handler.spawnParticles(level, blockPos, renderInfo, partialTick);
+    if (FrameRateIndependentParticles.isSpawnDue(level)) {
+      handler.spawnParticles(level, blockPos, renderInfo, partialTick);
+    }
 
     poseStack.pushPose();
     poseStack.translate(renderInfo.offsetX(), renderInfo.offsetY(), renderInfo.offsetZ());
@@ -139,7 +142,9 @@ public class CollectorStationBlockEntityRenderer
   }
 
   private CollectorStationRobotStaticEntity getOrCreateRobotEntity(Level level) {
-    if (cachedRobotEntity == null && level instanceof ClientLevel clientLevel) {
+    boolean isMissing =
+        this.cachedRobotEntity == null || this.cachedRobotEntity.level() != level;
+    if (isMissing && level instanceof ClientLevel clientLevel) {
       cachedRobotEntity =
           new CollectorStationRobotStaticEntity(
               CollectorStationRobotEntityRegistry.COLLECTOR_STATION_ROBOT_STATIC_ENTITY_TYPE,

@@ -19,6 +19,7 @@
 
 package de.markusbordihn.scraptechworkshop.loot;
 
+import java.util.Arrays;
 import net.minecraft.util.RandomSource;
 
 public final class WeightedLootTable<T> {
@@ -48,6 +49,17 @@ public final class WeightedLootTable<T> {
     if (this.totalWeight <= 0) {
       throw new IllegalArgumentException("Total weight must be positive, got: " + this.totalWeight);
     }
+  }
+
+  @SafeVarargs
+  static <T> WeightedLootTable<T> withEqualChancesIfNoWeightIsSet(final Entry<T>... entries) {
+    if (Arrays.stream(entries).anyMatch(entry -> entry.weight > 0)) {
+      return new WeightedLootTable<>(entries);
+    }
+
+    Entry<T>[] equalEntries = entries.clone();
+    Arrays.setAll(equalEntries, i -> new Entry<>(entries[i].item, 1));
+    return new WeightedLootTable<>(equalEntries);
   }
 
   public T generate(RandomSource random) {

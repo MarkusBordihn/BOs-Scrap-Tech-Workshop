@@ -297,75 +297,23 @@ public class NeonTubeBlock extends MultiPlaceBlock {
       blockState = blockState.setValue(HORIZONTAL, false);
     }
 
-    boolean hasPoweredNearby = hasPoweredNeonTubeNearby(level, blockPos, new HashSet<>());
-    boolean hasRedstoneNearby = hasRedstoneSourceInArea(level, blockPos, new HashSet<>());
-    boolean powered = hasPoweredNearby || hasRedstoneNearby;
-    boolean lit = powered ? level.hasNeighborSignal(blockPos) : true;
-
-    return blockState.setValue(POWERED, powered).setValue(LIT, lit);
+    return withRedstoneState(blockState, level, getAllConnectedBlocks(level, blockPos));
   }
 
-  private boolean hasPoweredNeonTubeNearby(Level level, BlockPos startPos, Set<BlockPos> checked) {
-    if (checked.contains(startPos)) {
-      return false;
-    }
-    checked.add(startPos);
-
-    for (Direction direction : Direction.values()) {
-      BlockPos neighborPos = startPos.relative(direction);
-      BlockState neighborState = level.getBlockState(neighborPos);
-
-      if (neighborState.getBlock() instanceof NeonTubeBlock) {
-        if (neighborState.getValue(POWERED)) {
-          return true;
-        }
-        if (checked.size() < 256 && hasPoweredNeonTubeNearby(level, neighborPos, checked)) {
-          return true;
-        }
-      }
-    }
-
-    return false;
+  private static BlockState withRedstoneState(
+      BlockState blockState, Level level, Set<BlockPos> connectedBlocks) {
+    boolean hasSignal = connectedBlocks.stream().anyMatch(level::hasNeighborSignal);
+    boolean isControlled =
+        hasSignal || connectedBlocks.stream().anyMatch(pos -> isBesideSignalSource(level, pos));
+    return blockState.setValue(POWERED, isControlled).setValue(LIT, hasSignal || !isControlled);
   }
 
-  private boolean hasRedstoneSourceInArea(Level level, BlockPos startPos, Set<BlockPos> checked) {
-    if (checked.contains(startPos)) {
-      return false;
-    }
-    checked.add(startPos);
-
-    for (int xOffset = -1; xOffset <= 1; xOffset++) {
-      for (int yOffset = -1; yOffset <= 1; yOffset++) {
-        for (int zOffset = -1; zOffset <= 1; zOffset++) {
-          BlockPos checkPos = startPos.offset(xOffset, yOffset, zOffset);
-          if (checkPos.equals(startPos)) {
-            continue;
-          }
-
-          BlockState checkState = level.getBlockState(checkPos);
-          if (checkState.isSignalSource()) {
-            return true;
-          }
-
-          for (Direction direction : Direction.values()) {
-            if (level.getSignal(checkPos, direction) > 0) {
-              return true;
-            }
-          }
-        }
-      }
-    }
-
+  private static boolean isBesideSignalSource(Level level, BlockPos blockPos) {
     for (Direction direction : Direction.values()) {
-      BlockPos neighborPos = startPos.relative(direction);
-      BlockState neighborState = level.getBlockState(neighborPos);
-      if (neighborState.getBlock() instanceof NeonTubeBlock
-          && checked.size() < 256
-          && hasRedstoneSourceInArea(level, neighborPos, checked)) {
+      if (level.getBlockState(blockPos.relative(direction)).isSignalSource()) {
         return true;
       }
     }
-
     return false;
   }
 
@@ -383,52 +331,23 @@ public class NeonTubeBlock extends MultiPlaceBlock {
   }
 
   private void updateChain(Level level, BlockPos startPos) {
-    Queue<BlockPos> toCheck = new LinkedList<>();
-    Set<BlockPos> checked = new HashSet<>();
-    toCheck.add(startPos);
-    checked.add(startPos);
-
-    boolean hasRedstoneInChain = hasRedstoneSourceInArea(level, startPos, new HashSet<>());
-    boolean anyBlockPowered = false;
-
-    if (hasRedstoneInChain) {
-      for (BlockPos pos : getAllConnectedBlocks(level, startPos)) {
-        if (level.hasNeighborSignal(pos)) {
-          anyBlockPowered = true;
-          break;
-        }
-      }
-    }
-
-    while (!toCheck.isEmpty()) {
-      BlockPos currentPos = toCheck.poll();
-      BlockState currentState = level.getBlockState(currentPos);
-
+    Set<BlockPos> connectedBlocks = getAllConnectedBlocks(level, startPos);
+    BlockState updatedState = withRedstoneState(this.defaultBlockState(), level, connectedBlocks);
+    for (BlockPos blockPos : connectedBlocks) {
+      BlockState currentState = level.getBlockState(blockPos);
       if (currentState.getBlock() instanceof NeonTubeBlock) {
-        boolean powered = hasRedstoneInChain;
-        boolean shouldBeLit = powered ? anyBlockPowered : true;
-
-        if (currentState.getValue(POWERED) != powered
-            || currentState.getValue(LIT) != shouldBeLit) {
-          level.setBlock(
-              currentPos, currentState.setValue(POWERED, powered).setValue(LIT, shouldBeLit), 3);
-        }
-
-        for (Direction direction : Direction.values()) {
-          BlockPos neighborPos = currentPos.relative(direction);
-          if (!checked.contains(neighborPos)) {
-            BlockState neighborState = level.getBlockState(neighborPos);
-            if (neighborState.getBlock() instanceof NeonTubeBlock) {
-              toCheck.add(neighborPos);
-              checked.add(neighborPos);
-            }
-          }
+        BlockState newState =
+            currentState
+                .setValue(POWERED, updatedState.getValue(POWERED))
+                .setValue(LIT, updatedState.getValue(LIT));
+        if (newState != currentState) {
+          level.setBlock(blockPos, newState, Block.UPDATE_CLIENTS);
         }
       }
     }
   }
 
-  private Set<BlockPos> getAllConnectedBlocks(Level level, BlockPos startPos) {
+  private static Set<BlockPos> getAllConnectedBlocks(Level level, BlockPos startPos) {
     Set<BlockPos> connected = new HashSet<>();
     Queue<BlockPos> toCheck = new LinkedList<>();
     toCheck.add(startPos);

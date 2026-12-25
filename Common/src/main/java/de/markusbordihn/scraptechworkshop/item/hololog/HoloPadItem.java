@@ -64,7 +64,7 @@ public class HoloPadItem extends Item {
     if (!level.isClientSide) {
       if (!HoloLogManager.isValidHoloLog(holoLogId)) {
         player.displayClientMessage(
-            Component.translatable(TRANSLATION_KEY_PREFIX + ".invalid_hololog")
+            Component.translatable(TRANSLATION_KEY_PREFIX + ".invalid_holo_log")
                 .withStyle(ChatFormatting.RED),
             true);
         return InteractionResultHolder.fail(stack);

@@ -57,7 +57,7 @@ public class RecyclerRecipeSelector {
       int specificCount = 0, commonCount = 0, fallbackCount = 0, unknownCount = 0;
       for (RecyclerRecipe recipe : allRecipes) {
         String recipeType = getRecipeTypeFromPath(recipe.getId().getPath());
-        log.info("Registered recycler recipe: {} [Type: {}]", recipe.getId(), recipeType);
+        log.debug("Registered recycler recipe: {} [Type: {}]", recipe.getId(), recipeType);
 
         switch (recipeType) {
           case "SPECIFIC" -> specificCount++;
@@ -146,6 +146,9 @@ public class RecyclerRecipeSelector {
       return Optional.empty();
     }
 
-    return recipes.stream().max(Comparator.comparing(recipe -> recipe.getId().toString()));
+    return recipes.stream()
+        .max(
+            Comparator.comparingInt(RecyclerRecipe::weight)
+                .thenComparing(recipe -> recipe.getId().toString()));
   }
 }

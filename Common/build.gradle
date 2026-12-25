@@ -4,6 +4,13 @@ plugins {
 
 archivesBaseName = "${mod_name}-common-${minecraft_version}"
 
+sourceSets {
+  gameTest {
+    compileClasspath += main.compileClasspath + main.output
+    runtimeClasspath += main.runtimeClasspath + main.output
+  }
+}
+
 minecraft {
   version(minecraft_version)
   runs {
@@ -18,6 +25,20 @@ minecraft {
 
 dependencies {
   compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
+
+  // Testing dependencies
+  testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+  useJUnitPlatform()
+  workingDir = temporaryDir
+  testLogging {
+    events 'failed'
+    exceptionFormat 'full'
+    showStackTraces false
+  }
 }
 
 processResources {

@@ -19,6 +19,7 @@
 
 package de.markusbordihn.scraptechworkshop.menu.slots;
 
+import de.markusbordihn.scraptechworkshop.item.upgrade.MachineUpgradeItem;
 import net.minecraft.world.Container;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -31,16 +32,11 @@ public class MultitoolModuleSlot extends Slot {
 
   @Override
   public boolean mayPlace(ItemStack itemStack) {
-    return isValidModule(itemStack);
+    return itemStack.getItem() instanceof MachineUpgradeItem;
   }
 
   @Override
   public int getMaxStackSize() {
     return 1;
-  }
-
-  private boolean isValidModule(ItemStack itemStack) {
-    String itemName = itemStack.getItem().toString();
-    return itemName.contains("module") || itemName.contains("upgrade");
   }
 }

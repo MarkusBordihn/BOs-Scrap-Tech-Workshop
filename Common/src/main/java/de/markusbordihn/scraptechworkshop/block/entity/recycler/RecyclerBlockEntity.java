@@ -49,7 +49,7 @@ public class RecyclerBlockEntity extends AbstractWorkshopBlockEntity
   public static final String ID = "recycler";
 
   private static final int ENERGY_CAPACITY_MAH = 10000;
-  private static final int ENERGY_CONSUMPTION_PER_TICK = 5;
+  static final int ENERGY_CONSUMPTION_PER_TICK = 5;
   private static final int ENERGY_CONSUMPTION_INTERVAL = 10;
   private static final int ENERGY_FLOW_DISPLAY_TICKS = 40;
 
@@ -178,16 +178,19 @@ public class RecyclerBlockEntity extends AbstractWorkshopBlockEntity
     }
 
     blockEntity.progress = recyclerState.progress;
+    blockEntity.maxProgress = recyclerState.maxProgress;
     blockEntity.noRecipeTimer = recyclerState.noRecipeTimer;
     blockEntity.doneTimer = recyclerState.doneTimer;
     blockEntity.currentRecipe = recyclerState.currentRecipe;
 
-    if (result.newStatus() != currentStatus) {
+    boolean statusChanged = result.newStatus() != currentStatus;
+    if (statusChanged) {
       RecyclerBlock.updateStatus(level, blockPos, result.newStatus());
     }
 
-    if (result.hasChanged()
-        && blockEntity.tickCounter % RecyclerConfig.progressUpdateInterval == 0) {
+    boolean progressUpdateDue =
+        result.hasChanged() && blockEntity.tickCounter % RecyclerConfig.progressUpdateInterval == 0;
+    if (statusChanged || progressUpdateDue) {
       blockEntity.setChanged();
     }
   }
@@ -311,6 +314,16 @@ public class RecyclerBlockEntity extends AbstractWorkshopBlockEntity
   }
 
   @Override
+  public ItemStack getBattery() {
+    return this.container.getItem(RecyclerSlots.BATTERY_SLOT);
+  }
+
+  @Override
+  public void setBattery(final ItemStack battery) {
+    this.container.setItem(RecyclerSlots.BATTERY_SLOT, battery);
+  }
+
+  @Override
   public EnergyPowerData getEnergyData() {
     return energyData;
   }
@@ -320,7 +333,6 @@ public class RecyclerBlockEntity extends AbstractWorkshopBlockEntity
     // Always update with current battery from slot
     ItemStack currentBattery = container.getItem(RecyclerSlots.BATTERY_SLOT);
     this.energyData = data.withBattery(currentBattery);
-    container.setItem(RecyclerSlots.BATTERY_SLOT, this.energyData.battery());
     setChanged();
   }
 

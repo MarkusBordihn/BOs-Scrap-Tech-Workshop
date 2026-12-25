@@ -21,6 +21,7 @@ package de.markusbordihn.scraptechworkshop.block.scrap;
 
 import de.markusbordihn.scraptechworkshop.config.ScrapPileConfig;
 import de.markusbordihn.scraptechworkshop.data.ScrapPileVariant;
+import de.markusbordihn.scraptechworkshop.item.ModBlockItems;
 import de.markusbordihn.scraptechworkshop.loot.ScrapLootTables;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -97,7 +98,7 @@ public class ScrapPileBlock extends Block implements SimpleWaterloggedBlock {
     if (tool != null
         && ScrapPileConfig.silkTouchEnabled
         && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, tool) > 0) {
-      return Collections.singletonList(new ItemStack(this.asItem()));
+      return Collections.singletonList(createItemStack(state).copyWithCount(state.getValue(SIZE)));
     }
 
     List<ItemStack> drops = new ArrayList<>();
@@ -124,6 +125,20 @@ public class ScrapPileBlock extends Block implements SimpleWaterloggedBlock {
     }
 
     return drops;
+  }
+
+  private static ItemStack createItemStack(BlockState state) {
+    return new ItemStack(
+        switch (state.getValue(VARIANT)) {
+          case MIXED -> ModBlockItems.MIXED_SCRAP_PILE.get();
+          case METAL -> ModBlockItems.METAL_SCRAP_PILE.get();
+          case TECH -> ModBlockItems.TECH_SCRAP_PILE.get();
+        });
+  }
+
+  @Override
+  public ItemStack getCloneItemStack(BlockGetter level, BlockPos pos, BlockState state) {
+    return createItemStack(state);
   }
 
   @Override

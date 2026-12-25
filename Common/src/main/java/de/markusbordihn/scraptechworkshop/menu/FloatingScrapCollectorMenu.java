@@ -113,6 +113,10 @@ public class FloatingScrapCollectorMenu extends BaseMenu {
 
   private static BlockEntity getBlockEntityFromData(
       Inventory playerInventory, FriendlyByteBuf additionalData) {
+    if (additionalData == null) {
+      return null;
+    }
+
     BlockPos pos = additionalData.readBlockPos();
     return playerInventory.player.level().getBlockEntity(pos);
   }

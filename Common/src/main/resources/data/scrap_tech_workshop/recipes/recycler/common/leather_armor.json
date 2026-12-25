@@ -1,7 +1,7 @@
 {
   "type": "scrap_tech_workshop:recycler",
   "match": {
-    "tag": "minecraft:leather_armor"
+    "tag": "scrap_tech_workshop:recycler/leather_armor"
   },
   "primary_output": {
     "item": "scrap_tech_workshop:fiber_scrap",

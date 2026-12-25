@@ -24,6 +24,7 @@ import de.markusbordihn.scraptechworkshop.block.entity.hololog.HoloCubeBlockEnti
 import de.markusbordihn.scraptechworkshop.data.hololog.HoloLogStatus;
 import de.markusbordihn.scraptechworkshop.item.hololog.HoloCubeItem;
 import de.markusbordihn.scraptechworkshop.registry.item.HoloLogItemRegistry;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -49,6 +50,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -132,36 +135,13 @@ public class HoloCubeBlock extends BaseEntityBlock {
 
     ResourceLocation holoLogId = holoCubeBlockEntity.getHoloLogId();
     if (holoLogId == null) {
-      player.displayClientMessage(Component.literal("No holo-log data found!"), true);
+      player.displayClientMessage(
+          Component.translatable(Constants.TOOLTIP_PREFIX + "holo_cube.empty"), true);
       log.warn("[{}] No holo-log ID found", holoCubeBlockEntity.getCubeUUID());
       return InteractionResult.FAIL;
     }
 
-    HoloLogStatus currentStatus = state.getValue(STATUS);
-    HoloLogStatus newStatus = currentStatus.cycle();
-
-    // Check distance when activating (changing to PLAYING)
-    if (currentStatus != HoloLogStatus.PLAYING && newStatus == HoloLogStatus.PLAYING) {
-      double distance = player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-      if (distance > 32.0 * 32.0) {
-        player.displayClientMessage(
-            Component.literal("You must be within 32 blocks to activate the hololog!"), true);
-        log.debug(
-            "[{}] Player {} too far away ({} blocks) to activate",
-            holoCubeBlockEntity.getCubeUUID(),
-            player.getName().getString(),
-            Math.sqrt(distance));
-        return InteractionResult.FAIL;
-      }
-    }
-
-    log.debug(
-        "[{}] Player {} changed status from {} to {}",
-        holoCubeBlockEntity.getCubeUUID(),
-        player.getName().getString(),
-        currentStatus,
-        newStatus);
-    level.setBlock(pos, state.setValue(STATUS, newStatus), Block.UPDATE_ALL);
+    level.blockEvent(pos, this, HoloCubeBlockEntity.TOGGLE_PLAYBACK_EVENT, 0);
     return InteractionResult.SUCCESS;
   }
 
@@ -195,29 +175,24 @@ public class HoloCubeBlock extends BaseEntityBlock {
   }
 
   @Override
-  public void playerWillDestroy(
-      Level level,
-      BlockPos blockPos,
-      BlockState blockState,
-      net.minecraft.world.entity.player.Player player) {
-    if (!level.isClientSide && !player.isCreative()) {
-      if (level.getBlockEntity(blockPos) instanceof HoloCubeBlockEntity blockEntity) {
-        ResourceLocation holoLogId = blockEntity.getHoloLogId();
-        if (holoLogId != null) {
-          HoloCubeItem holoCubeItem = HoloLogItemRegistry.getHoloCubeItemByHoloLog(holoLogId);
-          if (holoCubeItem != null) {
-            ItemStack stack = new ItemStack(holoCubeItem);
-            popResource(level, blockPos, stack);
-          } else {
-            log.warn(
-                "[{}] No HoloCube item found for HoloLog: {}",
-                blockEntity.getCubeUUID(),
-                holoLogId);
-          }
-        }
-      }
+  public List<ItemStack> getDrops(BlockState blockState, LootParams.Builder builder) {
+    if (!(builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY)
+            instanceof HoloCubeBlockEntity blockEntity)
+        || blockEntity.getHoloLogId() == null) {
+      return List.of();
     }
-    super.playerWillDestroy(level, blockPos, blockState, player);
+
+    HoloCubeItem holoCubeItem =
+        HoloLogItemRegistry.getHoloCubeItemByHoloLog(blockEntity.getHoloLogId());
+    if (holoCubeItem == null) {
+      log.warn(
+          "[{}] No HoloCube item found for HoloLog: {}",
+          blockEntity.getCubeUUID(),
+          blockEntity.getHoloLogId());
+      return List.of();
+    }
+
+    return List.of(new ItemStack(holoCubeItem));
   }
 
   @Override
@@ -232,10 +207,10 @@ public class HoloCubeBlock extends BaseEntityBlock {
         log.info("[{}] Placed with holo-log: {}", holoCubeBlockEntity.getCubeUUID(), holoLogId);
 
         // Auto-start the introduction holocube on first placement
-        if (holoLogId.equals(
-            new ResourceLocation(Constants.MOD_ID, "holologs/intro/introduction"))) {
-          level.setBlock(
-              blockPos, blockState.setValue(STATUS, HoloLogStatus.PLAYING), Block.UPDATE_ALL);
+        if (!level.isClientSide
+            && holoLogId.equals(
+                new ResourceLocation(Constants.MOD_ID, "holologs/intro/introduction"))) {
+          level.blockEvent(blockPos, this, HoloCubeBlockEntity.TOGGLE_PLAYBACK_EVENT, 0);
           log.info("[{}] Auto-started introduction holocube", holoCubeBlockEntity.getCubeUUID());
         }
       } else {

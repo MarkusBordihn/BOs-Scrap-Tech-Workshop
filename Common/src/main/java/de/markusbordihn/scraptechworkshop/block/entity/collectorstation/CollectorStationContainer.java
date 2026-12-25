@@ -19,8 +19,8 @@
 
 package de.markusbordihn.scraptechworkshop.block.entity.collectorstation;
 
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
-import java.util.Locale;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
+import de.markusbordihn.scraptechworkshop.item.upgrade.MachineUpgradeItem;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.Container;
@@ -111,7 +111,7 @@ public class CollectorStationContainer implements WorldlyContainer {
   @Override
   public boolean canPlaceItem(int slot, ItemStack itemStack) {
     if (slot == CollectorStationBlockEntity.BATTERY_SLOT) {
-      return itemStack.getItem() instanceof EnergyCellItem;
+      return EnergyCell.isChargedOrEmptyCell(itemStack);
     }
     if (slot >= CollectorStationBlockEntity.FIRST_STORAGE_SLOT
         && slot <= CollectorStationBlockEntity.LAST_STORAGE_SLOT) {
@@ -125,8 +125,7 @@ public class CollectorStationContainer implements WorldlyContainer {
   }
 
   private boolean isValidUpgrade(final ItemStack itemStack) {
-    String itemName = itemStack.getItem().toString().toLowerCase(Locale.ROOT);
-    return itemName.contains("upgrade") || itemName.contains("module");
+    return itemStack.getItem() instanceof MachineUpgradeItem;
   }
 
   @Override

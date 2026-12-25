@@ -27,6 +27,10 @@ import net.minecraft.world.level.block.Block;
 
 public class ModBlockTags {
 
+  public static final TagKey<Block> MINEABLE_WITH_MULTITOOL =
+      TagKey.create(
+          Registries.BLOCK, new ResourceLocation(Constants.MOD_ID, "mineable/scrap_multitool"));
+
   // Scrap drop tags for each ScrapType
   public static final TagKey<Block> SCRAP_DROP_ALLOY =
       TagKey.create(Registries.BLOCK, new ResourceLocation(Constants.MOD_ID, "scrap_drops/alloy"));

@@ -26,15 +26,19 @@ import de.markusbordihn.scraptechworkshop.data.ScrapPileVariant;
 import de.markusbordihn.scraptechworkshop.registry.block.ScrapPileBlockRegistry;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.material.Fluids;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -42,14 +46,21 @@ import org.apache.logging.log4j.Logger;
 public class ScrapPileSpawner {
 
   private static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
-  private static final Map<ChunkPos, Integer> chunkScrapCounts = new ConcurrentHashMap<>();
-  private static final Map<ChunkPos, Long> chunkCountTimestamps = new ConcurrentHashMap<>();
-  private static final Map<ChunkPos, Long> chunkPlayerActivity = new ConcurrentHashMap<>();
+  private static final Map<LevelChunkPos, Integer> chunkScrapCounts = new ConcurrentHashMap<>();
+  private static final Map<LevelChunkPos, Long> chunkCountTimestamps = new ConcurrentHashMap<>();
+  private static final Map<LevelChunkPos, Long> chunkPlayerActivity = new ConcurrentHashMap<>();
   private static final long CACHE_VALIDITY_MS = 30000;
   private static final long ACTIVITY_VALIDITY_MS = 300000;
   private static int tickCounter = 0;
 
   protected ScrapPileSpawner() {}
+
+  public static void reset() {
+    chunkScrapCounts.clear();
+    chunkCountTimestamps.clear();
+    chunkPlayerActivity.clear();
+    tickCounter = 0;
+  }
 
   public static void tick(final MinecraftServer minecraftServer) {
 
@@ -90,7 +101,7 @@ public class ScrapPileSpawner {
     chunkCountTimestamps
         .entrySet()
         .removeIf(entry -> currentTime - entry.getValue() > CACHE_VALIDITY_MS);
-    chunkScrapCounts.keySet().removeIf(chunkPos -> !chunkCountTimestamps.containsKey(chunkPos));
+    chunkScrapCounts.keySet().removeIf(levelChunkPos -> !chunkCountTimestamps.containsKey(levelChunkPos));
 
     chunkPlayerActivity
         .entrySet()
@@ -129,16 +140,16 @@ public class ScrapPileSpawner {
         continue;
       }
 
-      if (getCachedScrapPileCount(level, targetChunk) >= ScrapPileConfig.spawnChunkCap) {
+      if (isChunkFull(level, targetChunk)) {
         continue;
       }
 
       // Prioritize chunks with recent player activity
-      if (hasRecentPlayerActivity(targetChunk)) {
+      if (hasRecentPlayerActivity(level, targetChunk)) {
         BlockPos spawnPos = findSuitableSpawnLocation(level, targetChunk);
         if (spawnPos != null) {
           spawnScrapPile(level, spawnPos);
-          incrementChunkCount(targetChunk);
+          incrementChunkCount(level, targetChunk);
           return;
         }
       }
@@ -154,54 +165,59 @@ public class ScrapPileSpawner {
         continue;
       }
 
-      if (getCachedScrapPileCount(level, targetChunk) >= ScrapPileConfig.spawnChunkCap) {
+      if (isChunkFull(level, targetChunk)) {
         continue;
       }
 
       BlockPos spawnPos = findSuitableSpawnLocation(level, targetChunk);
       if (spawnPos != null) {
         spawnScrapPile(level, spawnPos);
-        incrementChunkCount(targetChunk);
+        incrementChunkCount(level, targetChunk);
         return;
       }
     }
   }
 
+  public static boolean isChunkFull(final ServerLevel level, final ChunkPos chunkPos) {
+    return getCachedScrapPileCount(level, chunkPos) >= ScrapPileConfig.spawnChunkCap;
+  }
+
   private static int getCachedScrapPileCount(final ServerLevel level, final ChunkPos chunkPos) {
     long currentTime = System.currentTimeMillis();
-    Long cacheTime = chunkCountTimestamps.get(chunkPos);
+    LevelChunkPos levelChunkPos = LevelChunkPos.of(level, chunkPos);
+    Long cacheTime = chunkCountTimestamps.get(levelChunkPos);
 
     if (cacheTime != null && currentTime - cacheTime < CACHE_VALIDITY_MS) {
-      return chunkScrapCounts.getOrDefault(chunkPos, 0);
+      return chunkScrapCounts.getOrDefault(levelChunkPos, 0);
     }
 
     int count = countScrapPilesInChunk(level, chunkPos);
-    chunkScrapCounts.put(chunkPos, count);
-    chunkCountTimestamps.put(chunkPos, currentTime);
+    chunkScrapCounts.put(levelChunkPos, count);
+    chunkCountTimestamps.put(levelChunkPos, currentTime);
     return count;
   }
 
-  private static void incrementChunkCount(final ChunkPos chunkPos) {
-    chunkScrapCounts.merge(chunkPos, 1, Integer::sum);
-    chunkCountTimestamps.put(chunkPos, System.currentTimeMillis());
+  private static void incrementChunkCount(final Level level, final ChunkPos chunkPos) {
+    LevelChunkPos levelChunkPos = LevelChunkPos.of(level, chunkPos);
+    chunkScrapCounts.merge(levelChunkPos, 1, Integer::sum);
+    chunkCountTimestamps.put(levelChunkPos, System.currentTimeMillis());
   }
 
-  public static void decrementChunkCount(final ChunkPos chunkPos) {
-    Integer current = chunkScrapCounts.get(chunkPos);
+  public static void decrementChunkCount(final Level level, final ChunkPos chunkPos) {
+    LevelChunkPos levelChunkPos = LevelChunkPos.of(level, chunkPos);
+    Integer current = chunkScrapCounts.get(levelChunkPos);
     if (current != null && current > 0) {
-      chunkScrapCounts.put(chunkPos, current - 1);
-      chunkCountTimestamps.put(chunkPos, System.currentTimeMillis());
+      chunkScrapCounts.put(levelChunkPos, current - 1);
+      chunkCountTimestamps.put(levelChunkPos, System.currentTimeMillis());
     }
   }
 
-  /** Record player activity in a chunk to influence spawning decisions */
-  public static void recordPlayerActivity(final ChunkPos chunkPos) {
-    chunkPlayerActivity.put(chunkPos, System.currentTimeMillis());
+  public static void recordPlayerActivity(final Level level, final ChunkPos chunkPos) {
+    chunkPlayerActivity.put(LevelChunkPos.of(level, chunkPos), System.currentTimeMillis());
   }
 
-  /** Check if a chunk has recent player activity */
-  private static boolean hasRecentPlayerActivity(final ChunkPos chunkPos) {
-    Long lastActivity = chunkPlayerActivity.get(chunkPos);
+  private static boolean hasRecentPlayerActivity(final Level level, final ChunkPos chunkPos) {
+    Long lastActivity = chunkPlayerActivity.get(LevelChunkPos.of(level, chunkPos));
     if (lastActivity == null) {
       return false;
     }
@@ -213,26 +229,24 @@ public class ScrapPileSpawner {
       return 0;
     }
 
-    int count = 0;
-    int startX = chunkPos.getMinBlockX();
-    int startZ = chunkPos.getMinBlockZ();
-    int endX = chunkPos.getMaxBlockX();
-    int endZ = chunkPos.getMaxBlockZ();
-    try {
-      for (int x = startX; x <= endX; x += 8) {
-        for (int z = startZ; z <= endZ; z += 8) {
-          for (int y = level.getMinBuildHeight(); y <= ScrapPileConfig.spawnYMax; y += 8) {
-            BlockPos pos = new BlockPos(x, y, z);
-            if (level.getBlockState(pos).getBlock() instanceof ScrapPileBlock) {
-              count++;
-            }
-          }
-        }
+    AtomicInteger scrapPiles = new AtomicInteger();
+    for (LevelChunkSection section : level.getChunk(chunkPos.x, chunkPos.z).getSections()) {
+      if (section.maybeHas(ScrapPileSpawner::isScrapPile)) {
+        section
+            .getStates()
+            .count(
+                (blockState, amount) -> {
+                  if (isScrapPile(blockState)) {
+                    scrapPiles.addAndGet(amount);
+                  }
+                });
       }
-    } catch (Exception e) {
-      return 0;
     }
-    return count;
+    return scrapPiles.get();
+  }
+
+  private static boolean isScrapPile(final BlockState blockState) {
+    return blockState.getBlock() instanceof ScrapPileBlock;
   }
 
   private static BlockPos findSuitableSpawnLocation(
@@ -297,7 +311,8 @@ public class ScrapPileSpawner {
     try {
       RandomSource random = serverLevel.random;
       ScrapPileVariant variant = getRandomVariant(random, serverLevel, blockPos);
-      int size = random.nextFloat() < 0.75f ? 1 : (random.nextFloat() < 0.8f ? 2 : 3);
+      int randomSize = random.nextFloat() < 0.75f ? 1 : (random.nextFloat() < 0.8f ? 2 : 3);
+      int size = Math.min(randomSize, ScrapPileConfig.maxSize);
       boolean waterlogged =
           serverLevel.getBlockState(blockPos).getFluidState().getType() == Fluids.WATER;
 
@@ -360,6 +375,13 @@ public class ScrapPileSpawner {
       return ScrapPileVariant.METAL;
     } else {
       return ScrapPileVariant.TECH;
+    }
+  }
+
+  private record LevelChunkPos(ResourceKey<Level> dimension, ChunkPos chunkPos) {
+
+    private static LevelChunkPos of(final Level level, final ChunkPos chunkPos) {
+      return new LevelChunkPos(level.dimension(), chunkPos);
     }
   }
 }

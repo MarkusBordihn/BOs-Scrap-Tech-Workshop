@@ -39,4 +39,9 @@ public class RechargeStationInputSlot extends Slot {
         || itemStack.getItem() instanceof EmptyEnergyCellItem
         || itemStack.getItem() instanceof EmptyEnergyCellBlockItem;
   }
+
+  @Override
+  public int getMaxStackSize() {
+    return 1;
+  }
 }

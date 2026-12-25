@@ -7,6 +7,64 @@ All notable changes to this project will be documented in this file.
 This change log includes the summarized changes.
 For the full changelog, please go to the [GitHub History][history] instead.
 
+### v1.3.0
+
+**BIG UPDATE AFTER MORE THAN A YEAR!**
+
+**The last release (v1.2.0) was in November 2025 and I never got around to continuing since then.
+Now I finally release all the changes I made, so this list is much longer than usual.**
+
+- Fixed #1 again by supporting Forge 47.2.x and 47.3.x.
+- Fixed server crash when a holo pad is used on a dedicated server.
+- Fixed crash with negative or only zero weights in the scrap pile and fishing config.
+- Fixed lost or duplicated items in recycler, collectors, charging slots and multitool.
+- Fixed machines, scrap boxes and the holo cube not dropping themselves when broken.
+- Fixed energy cells and multitools gaining energy by crafting, grindstone or anvil.
+- Fixed energy being lost or created in the recharge station and with other mods on Forge.
+- Fixed batteries in machines not being used, drained wrongly or thrown out on Fabric.
+- Fixed wind turbine not supplying all machines at low output or by battery without wind.
+- Fixed multitool ignoring energy cell blocks and the configured mining speeds.
+- Fixed multitool giving no drops from snow and cobweb and tilling covered dirt.
+- Fixed recycler ignoring speed upgrades, `allowedItems`, `deniedItems` and recipe `weight`.
+- Fixed recycler recipes which never matched or ignored the chance of the main output.
+- Fixed one invalid recycler recipe stopping all recipes and invalid config files being replaced.
+- Fixed recycler progress and collector station robots being lost after rejoining.
+- Fixed smelting of scrap and scrap boxes giving only one item instead of the full amount.
+- Fixed collector station being invisible with full storage and ignoring `requiresBattery`.
+- Fixed collector station accepting smithing templates as upgrades.
+- Fixed missing desert and nether loot of the collector station and scrap in ocean ruins.
+- Fixed floating scrap collector not working with hoppers and on open water.
+- Fixed scrap piles growing for free, ignoring `max_size` and dropping the wrong variant.
+- Fixed scrap drops from placed blocks, protected blocks and hooks on the ground.
+- Fixed changed scrap tags being ignored after `/reload`.
+- Fixed holograms starting again after rejoining and staying after `/kill`.
+- Fixed holo cube being lost with a full inventory and its data being reset for all players.
+- Fixed replicant test lamp staying dark when placed beside a redstone signal.
+- Fixed turbine animation speed, jumping robot wheels and recharge station rendering on Fabric.
+- Fixed overlapping tooltips, wrong energy values and missing texts and descriptions.
+- Fixed missing recipe book unlocks and neon tube advancement being granted too early.
+- Changed recycler to use the time of each recipe, most items are now recycled much faster.
+  `processTime` only counts for recipes without their own time.
+- Changed `process_time` of recycler recipes in data packs to be in ticks instead of seconds.
+- Changed recycling results of many items, bricks and nether bricks no longer give ingots.
+- Changed scrap without its own recipe to give metal scrap with a chance of 10%.
+- Changed charging slots to hold only one energy cell.
+- Changed neon tube to react only to a signal at the tube or a signal source directly beside it.
+  A lever on the block which carries the tube no longer switches it.
+- Changed `energyPerCycle` of the collector station to be the real consumption, default is 300 mAh.
+  Existing config files keep their old value of 100, set it to 300 for the previous consumption.
+- Changed fast charge upgrades in the collector station to save only time and no energy.
+- Changed floating scrap collector to work only in water.
+- Changed new replicant test lamps to be dark until they are clicked or powered.
+- Changed silk touch on scrap piles to give one item for each size step.
+- Changed scrap pile limit per chunk to work as configured, new areas can have fewer piles.
+- Changed hoppers to take only fully charged cells from the recharge station and wind turbine.
+- Changed machines beside a wind turbine on Forge to charge at the same rate as on Fabric.
+- Changed Mekanism support to use Forge Energy.
+- Changed the Forge version to load only on Minecraft 1.20.1.
+- Removed unused `enableEnergy`, `energyPerOperation`, `collectionRadius` and `maxStorageSlots`.
+- Added recipes for the speed upgrade, fast charge upgrade and refined copper wire.
+
 ### v1.2.0
 
 - Refactored energy system for better mod compatibility and performance.

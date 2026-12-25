@@ -20,13 +20,17 @@
 package de.markusbordihn.scraptechworkshop.block.scrapbox;
 
 import de.markusbordihn.scraptechworkshop.data.scrap.ScrapType;
+import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -37,6 +41,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -88,6 +93,15 @@ public class ScrapBoxBlock extends Block {
   }
 
   @Override
+  public void appendHoverText(
+      ItemStack itemStack, BlockGetter level, List<Component> tooltip, TooltipFlag tooltipFlag) {
+    super.appendHoverText(itemStack, level, tooltip, tooltipFlag);
+    tooltip.add(
+        Component.translatable(this.getDescriptionId() + ".description")
+            .withStyle(ChatFormatting.GRAY));
+  }
+
+  @Override
   public InteractionResult use(
       BlockState state,
       Level level,
@@ -128,13 +142,8 @@ public class ScrapBoxBlock extends Block {
   }
 
   @Override
-  public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-    if (!level.isClientSide && !player.isCreative()) {
-      int stacking = state.getValue(STACKING);
-      ItemStack itemStack = new ItemStack(this, stacking);
-      popResource(level, pos, itemStack);
-    }
-    super.playerWillDestroy(level, pos, state, player);
+  public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+    return List.of(new ItemStack(this, state.getValue(STACKING)));
   }
 
   @Override

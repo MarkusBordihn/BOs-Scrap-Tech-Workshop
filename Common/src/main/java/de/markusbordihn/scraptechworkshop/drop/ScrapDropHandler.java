@@ -29,31 +29,82 @@ import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.HoneycombItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ConcretePowderBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 public class ScrapDropHandler {
 
   private static final Random RANDOM = new Random();
-  private static final Set<BlockPos> PLAYER_PLACED_BLOCKS = new HashSet<>();
+  private static final Set<GlobalPos> PLAYER_PLACED_BLOCKS = new HashSet<>();
 
   private ScrapDropHandler() {}
 
-  public static void handleBlockPlaced(final BlockPos blockPos) {
-    PLAYER_PLACED_BLOCKS.add(blockPos.immutable());
+  public static void handleBlockPlaced(
+      final ServerLevel serverLevel, final BlockPos blockPos, final BlockState blockState) {
+    if (canGiveScrap(blockState.getBlock())) {
+      PLAYER_PLACED_BLOCKS.addAll(getOccupiedPositions(serverLevel, blockPos, blockState));
+    }
+  }
+
+  public static boolean forgetPlacedBlock(
+      final ServerLevel serverLevel, final BlockPos blockPos, final BlockState blockState) {
+    return PLAYER_PLACED_BLOCKS.removeAll(getOccupiedPositions(serverLevel, blockPos, blockState));
+  }
+
+  private static boolean canGiveScrap(final Block block) {
+    boolean becomesAnotherBlock =
+        block instanceof ConcretePowderBlock
+            || HoneycombItem.WAX_OFF_BY_BLOCK.get().containsKey(block);
+    return becomesAnotherBlock || ScrapTypeBlockTags.getScrapTypeForBlock(block) != null;
+  }
+
+  private static Set<GlobalPos> getOccupiedPositions(
+      final ServerLevel serverLevel, final BlockPos blockPos, final BlockState blockState) {
+    GlobalPos position = GlobalPos.of(serverLevel.dimension(), blockPos.immutable());
+    Direction directionToOtherHalf = getDirectionToOtherHalf(blockState);
+    if (directionToOtherHalf == null) {
+      return Set.of(position);
+    }
+
+    return Set.of(
+        position, GlobalPos.of(serverLevel.dimension(), blockPos.relative(directionToOtherHalf)));
+  }
+
+  private static Direction getDirectionToOtherHalf(final BlockState blockState) {
+    if (blockState.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+      return blockState.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER
+          ? Direction.UP
+          : Direction.DOWN;
+    }
+
+    return blockState.getBlock() instanceof BedBlock
+        ? BedBlock.getConnectedDirection(blockState)
+        : null;
+  }
+
+  public static void reset() {
+    PLAYER_PLACED_BLOCKS.clear();
   }
 
   public static void handleBlockBreak(
-      final ServerLevel serverLevel, final BlockPos blockPos, final Block brokenBlock) {
-    if (PLAYER_PLACED_BLOCKS.remove(blockPos)) {
+      final ServerLevel serverLevel, final BlockPos blockPos, final BlockState brokenState) {
+    if (forgetPlacedBlock(serverLevel, blockPos, brokenState)) {
       return;
     }
 
-    ScrapType scrapType = ScrapTypeBlockTags.getScrapTypeForBlock(brokenBlock);
+    ScrapType scrapType = ScrapTypeBlockTags.getScrapTypeForBlock(brokenState.getBlock());
     if (scrapType == null) {
       return;
     }

@@ -31,6 +31,7 @@ import de.markusbordihn.scraptechworkshop.energy.EnergyManager;
 import de.markusbordihn.scraptechworkshop.item.ModItems;
 import de.markusbordihn.scraptechworkshop.menu.MenuManager;
 import de.markusbordihn.scraptechworkshop.processing.*;
+import de.markusbordihn.scraptechworkshop.tags.ModBlockTags;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -54,13 +55,28 @@ import net.minecraft.world.phys.Vec3;
 
 public class ScrapMultitoolItem extends DiggerItem implements EnergyCellConsumer {
 
+  private static final String TRANSLATION_KEY_PREFIX = Constants.ITEM_PREFIX + "scrap_multitool.";
+  protected static final String TRANSLATION_CONFIGURE_HINT =
+      TRANSLATION_KEY_PREFIX + "configure_hint";
+  private static final String TRANSLATION_ENERGY = TRANSLATION_KEY_PREFIX + "energy";
+  private static final String TRANSLATION_BATTERY_INSTALLED =
+      TRANSLATION_KEY_PREFIX + "battery_installed";
+  private static final String TRANSLATION_BATTERY_MISSING =
+      TRANSLATION_KEY_PREFIX + "battery_missing";
+
   public ScrapMultitoolItem(final Properties properties) {
     super(
         4.0f,
         -2.4f,
-        Tiers.IRON,
-        BlockTags.MINEABLE_WITH_PICKAXE,
-        properties.durability(MultitoolConfig.energyMax).rarity(Rarity.RARE));
+        new UnbreakableIronTier(),
+        ModBlockTags.MINEABLE_WITH_MULTITOOL,
+        properties.stacksTo(1).rarity(Rarity.RARE));
+  }
+
+  // Forge ignores the tool tags of tiers that are not in its TierSortingRegistry.
+  @Override
+  public Tier getTier() {
+    return Tiers.IRON;
   }
 
   @Override
@@ -155,7 +171,9 @@ public class ScrapMultitoolItem extends DiggerItem implements EnergyCellConsumer
     ItemStack itemStack = player.getItemInHand(hand);
 
     if (player.isShiftKeyDown() && !level.isClientSide) {
-      openMultitoolScreen(player, itemStack, hand);
+      if (itemStack.getCount() == 1) {
+        openMultitoolScreen(player, itemStack, hand);
+      }
       return InteractionResultHolder.sidedSuccess(itemStack, level.isClientSide);
     }
 
@@ -282,12 +300,12 @@ public class ScrapMultitoolItem extends DiggerItem implements EnergyCellConsumer
 
   private float getPoweredSpeed(final ToolMode toolMode) {
     return switch (toolMode) {
-      case PICKAXE -> 6.0f;
-      case AXE -> 6.0f;
-      case SHOVEL -> 6.0f;
-      case HOE -> 4.0f;
-      case SWORD -> 6.0f;
-      default -> 6.0f;
+      case PICKAXE -> MultitoolConfig.poweredSpeedPickaxe;
+      case AXE -> MultitoolConfig.poweredSpeedAxe;
+      case SHOVEL -> MultitoolConfig.poweredSpeedShovel;
+      case HOE -> MultitoolConfig.poweredSpeedHoe;
+      case SWORD -> MultitoolConfig.poweredSpeedSword;
+      default -> MultitoolConfig.poweredSpeedDefault;
     };
   }
 
@@ -299,6 +317,13 @@ public class ScrapMultitoolItem extends DiggerItem implements EnergyCellConsumer
   @Override
   public boolean isBarVisible(ItemStack itemStack) {
     return true;
+  }
+
+  @Override
+  public int getBarWidth(ItemStack itemStack) {
+    float energyRatio =
+        EnergyManager.getEnergyData(itemStack, MultitoolConfig.energyMax).getPercentage();
+    return Math.round(MAX_BAR_WIDTH * energyRatio);
   }
 
   @Override
@@ -321,18 +346,20 @@ public class ScrapMultitoolItem extends DiggerItem implements EnergyCellConsumer
     ScrapMultitoolData data = ScrapMultitoolData.fromItemStack(itemStack);
     if (!data.hasBattery()) {
       tooltipComponents.add(
-          Component.literal("Energy: 0%").withStyle(style -> style.withColor(0xFF0000)));
+          Component.translatable(TRANSLATION_ENERGY, 0)
+              .withStyle(style -> style.withColor(0xFF0000)));
       tooltipComponents.add(
-          Component.literal("Battery: Not installed")
+          Component.translatable(TRANSLATION_BATTERY_MISSING)
               .withStyle(style -> style.withColor(0xFF0000)));
     } else {
       int displayEnergy =
           EnergyManager.getEnergyData(itemStack, MultitoolConfig.energyMax).getDisplayEnergy();
       tooltipComponents.add(
-          Component.literal("Energy: " + displayEnergy + "%")
+          Component.translatable(TRANSLATION_ENERGY, displayEnergy)
               .withStyle(style -> style.withColor(getBarColor(itemStack))));
       tooltipComponents.add(
-          Component.literal("Battery: Installed").withStyle(style -> style.withColor(0x00FF00)));
+          Component.translatable(TRANSLATION_BATTERY_INSTALLED)
+              .withStyle(style -> style.withColor(0x00FF00)));
     }
 
     ToolMode activeMode = ToolMode.fromId(data.activeMode());
@@ -341,7 +368,7 @@ public class ScrapMultitoolItem extends DiggerItem implements EnergyCellConsumer
             .withStyle(style -> style.withColor(activeMode.getColor())));
 
     tooltipComponents.add(
-        Component.literal("Shift + Right-click to configure")
+        Component.translatable(TRANSLATION_CONFIGURE_HINT)
             .withStyle(style -> style.withItalic(true)));
 
     super.appendHoverText(itemStack, level, tooltipComponents, isAdvanced);

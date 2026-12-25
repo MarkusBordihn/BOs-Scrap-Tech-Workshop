@@ -22,6 +22,7 @@ package de.markusbordihn.scraptechworkshop.block.entity.floatingscrapcollector;
 import static de.markusbordihn.scraptechworkshop.block.entity.floatingscrapcollector.FloatingScrapCollectorSlots.*;
 
 import de.markusbordihn.scraptechworkshop.item.ScrapFilterItem;
+import java.util.stream.IntStream;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
@@ -104,7 +105,7 @@ public class FloatingScrapCollectorContainer implements WorldlyContainer {
 
   @Override
   public int[] getSlotsForFace(net.minecraft.core.Direction side) {
-    return new int[0];
+    return IntStream.range(0, TOTAL_SLOTS).toArray();
   }
 
   @Override

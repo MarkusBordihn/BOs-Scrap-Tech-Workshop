@@ -191,7 +191,7 @@ public class RechargeStationMenu extends EnergyPowerMenu {
           return ItemStack.EMPTY;
         }
       } else {
-        if (!this.moveItemStackTo(slotStack, 0, RechargeStationSlots.TOTAL_SLOTS, false)) {
+        if (!this.moveOneItemToEmptySlot(slotStack, 0, RechargeStationSlots.TOTAL_SLOTS)) {
           return ItemStack.EMPTY;
         }
       }

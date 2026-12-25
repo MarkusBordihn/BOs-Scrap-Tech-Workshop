@@ -100,7 +100,7 @@ public final class ScrapLootTables {
   }
 
   private static WeightedLootTable<Item> createMetalTable() {
-    return new WeightedLootTable<>(
+    return WeightedLootTable.withEqualChancesIfNoWeightIsSet(
         new WeightedLootTable.Entry<>(ModItems.ALLOY_SCRAP.get(), ScrapPileConfig.alloyScrapWeight),
         new WeightedLootTable.Entry<>(ModItems.METAL_SCRAP.get(), ScrapPileConfig.metalScrapWeight),
         new WeightedLootTable.Entry<>(ModItems.IRON_SCRAP.get(), ScrapPileConfig.ironScrapWeight),
@@ -110,7 +110,7 @@ public final class ScrapLootTables {
   }
 
   private static WeightedLootTable<Item> createTechTable() {
-    return new WeightedLootTable<>(
+    return WeightedLootTable.withEqualChancesIfNoWeightIsSet(
         new WeightedLootTable.Entry<>(ModItems.TECH_SCRAP.get(), ScrapPileConfig.techScrapWeight),
         new WeightedLootTable.Entry<>(
             ModItems.CIRCUIT_SCRAP.get(), ScrapPileConfig.circuitScrapWeight),
@@ -122,7 +122,7 @@ public final class ScrapLootTables {
   }
 
   private static WeightedLootTable<Item> createMixedTable() {
-    return new WeightedLootTable<>(
+    return WeightedLootTable.withEqualChancesIfNoWeightIsSet(
         new WeightedLootTable.Entry<>(ModItems.METAL_SCRAP.get(), ScrapPileConfig.metalScrapWeight),
         new WeightedLootTable.Entry<>(ModItems.IRON_SCRAP.get(), ScrapPileConfig.ironScrapWeight),
         new WeightedLootTable.Entry<>(

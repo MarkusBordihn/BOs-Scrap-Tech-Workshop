@@ -48,7 +48,7 @@ cases, QoL) is very welcome.
 * Scrap Multitool – single energy tool acting as pick / axe / shovel depending on block; battery
   powered.
 * Energy Cells – removable / rechargeable style items; visual state reflects charge.
-* Collector Station – automates scrap collection in an area, can interact with robots.
+* Collector Station – sends out a robot and delivers scrap matching the biome, needs energy.
 * HoloCube – displays holo-logs and data, foundation for tech/lore features.
 * HoloPad – interacts with HoloCube and holo-logs.
 * Robots – Mixed Scrap Robot and Collector Station Robot for automated scrap collection and

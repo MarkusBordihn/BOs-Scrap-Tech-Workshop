@@ -20,6 +20,8 @@
 package de.markusbordihn.scraptechworkshop.recipe;
 
 import de.markusbordihn.scraptechworkshop.Constants;
+import de.markusbordihn.scraptechworkshop.recipe.cooking.CountedCookingRecipeSerializer;
+import de.markusbordihn.scraptechworkshop.recipe.energycell.EnergyCellRecipeSerializer;
 import de.markusbordihn.scraptechworkshop.recipe.recycler.RecyclerRecipeSerializer;
 import de.markusbordihn.scraptechworkshop.recipe.recycler.RecyclerRecipeType;
 import net.minecraft.core.registries.Registries;
@@ -43,6 +45,19 @@ public class ForgeModRecipes {
 
   public static final RegistryObject<RecipeSerializer<?>> RECYCLER_RECIPE_SERIALIZER =
       RECIPE_SERIALIZERS.register("recycler", () -> RecyclerRecipeSerializer.INSTANCE);
+
+  public static final RegistryObject<RecipeSerializer<?>> SHAPED_ENERGY_CELL_RECIPE_SERIALIZER =
+      RECIPE_SERIALIZERS.register("energy_cell_shaped", () -> EnergyCellRecipeSerializer.SHAPED);
+
+  public static final RegistryObject<RecipeSerializer<?>> SHAPELESS_ENERGY_CELL_RECIPE_SERIALIZER =
+      RECIPE_SERIALIZERS.register(
+          "energy_cell_shapeless", () -> EnergyCellRecipeSerializer.SHAPELESS);
+
+  public static final RegistryObject<RecipeSerializer<?>> SMELTING_RECIPE_SERIALIZER =
+      RECIPE_SERIALIZERS.register("smelting", () -> CountedCookingRecipeSerializer.SMELTING);
+
+  public static final RegistryObject<RecipeSerializer<?>> BLASTING_RECIPE_SERIALIZER =
+      RECIPE_SERIALIZERS.register("blasting", () -> CountedCookingRecipeSerializer.BLASTING);
 
   private ForgeModRecipes() {}
 

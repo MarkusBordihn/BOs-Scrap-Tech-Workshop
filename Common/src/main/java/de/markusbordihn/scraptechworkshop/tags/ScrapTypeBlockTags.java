@@ -19,26 +19,16 @@
 
 package de.markusbordihn.scraptechworkshop.tags;
 
-import de.markusbordihn.scraptechworkshop.Constants;
 import de.markusbordihn.scraptechworkshop.data.scrap.ScrapType;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 
 public class ScrapTypeBlockTags {
 
-  private static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
-
   private static final Map<ScrapType, TagKey<Block>> SCRAP_TYPE_TO_TAG_MAP =
       new EnumMap<>(ScrapType.class);
-
-  private static final Map<Block, ScrapType> BLOCK_TO_SCRAP_TYPE_CACHE = new HashMap<>();
 
   static {
     SCRAP_TYPE_TO_TAG_MAP.put(ScrapType.ALLOY, ModBlockTags.SCRAP_DROP_ALLOY);
@@ -76,22 +66,13 @@ public class ScrapTypeBlockTags {
   }
 
   public static ScrapType getScrapTypeForBlock(Block block) {
-    return BLOCK_TO_SCRAP_TYPE_CACHE.get(block);
-  }
-
-  public static void initializeCache() {
-    log.info("{} Initializing Scrap Type Block Tags Cache ...", Constants.LOG_INIT_PREFIX);
+    ScrapType lastMatchingScrapType = null;
     for (Map.Entry<ScrapType, TagKey<Block>> entry : SCRAP_TYPE_TO_TAG_MAP.entrySet()) {
-      ScrapType scrapType = entry.getKey();
-      TagKey<Block> tag = entry.getValue();
-      for (Holder<Block> blockHolder : BuiltInRegistries.BLOCK.getTagOrEmpty(tag)) {
-        BLOCK_TO_SCRAP_TYPE_CACHE.put(blockHolder.value(), scrapType);
+      if (block.defaultBlockState().is(entry.getValue())) {
+        lastMatchingScrapType = entry.getKey();
       }
     }
-    log.debug(
-        "{} Initialized Scrap Type Block Tags Cache with {} entries: {}",
-        Constants.LOG_INIT_PREFIX,
-        BLOCK_TO_SCRAP_TYPE_CACHE.size(),
-        BLOCK_TO_SCRAP_TYPE_CACHE);
+
+    return lastMatchingScrapType;
   }
 }

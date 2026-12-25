@@ -22,6 +22,8 @@ package de.markusbordihn.scraptechworkshop;
 import de.markusbordihn.scraptechworkshop.block.ForgeModBlocks;
 import de.markusbordihn.scraptechworkshop.config.Config;
 import de.markusbordihn.scraptechworkshop.debug.DebugManager;
+import de.markusbordihn.scraptechworkshop.energy.PlatformEnergyManager;
+import de.markusbordihn.scraptechworkshop.energy.compat.EnergyDistributor;
 import de.markusbordihn.scraptechworkshop.entity.ForgeModBlockEntities;
 import de.markusbordihn.scraptechworkshop.entity.ForgeModEntities;
 import de.markusbordihn.scraptechworkshop.item.ForgeModBlockItems;
@@ -51,6 +53,10 @@ public class ScrapTechWorkshop {
     initialize(context.getModEventBus());
   }
 
+  public ScrapTechWorkshop() {
+    initialize(FMLJavaModLoadingContext.get().getModEventBus());
+  }
+
   private void initialize(final IEventBus modEventBus) {
 
     log.info("Initializing {} (Forge) ...", Constants.MOD_NAME);
@@ -69,6 +75,9 @@ public class ScrapTechWorkshop {
 
     log.info("{} Menu Manager ...", Constants.LOG_REGISTER_PREFIX);
     MenuManager.setMenuOpener(new ForgeMenuOpener());
+
+    log.info("{} Energy Distributor ...", Constants.LOG_REGISTER_PREFIX);
+    PlatformEnergyManager.setEnergyDistributor(EnergyDistributor::distributeToAdjacentBlocks);
 
     log.info("{} Blocks ...", Constants.LOG_REGISTER_PREFIX);
     ForgeModBlocks.register(modEventBus);

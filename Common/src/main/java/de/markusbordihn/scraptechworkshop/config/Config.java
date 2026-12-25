@@ -25,6 +25,8 @@ import java.io.FileWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
@@ -36,6 +38,7 @@ public class Config {
 
   protected static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
   private static final String LOG_PREFIX = "[Config]";
+  private static final Set<File> UNREADABLE_CONFIG_FILES = new HashSet<>();
   private static boolean isLoaded = false;
 
   private static Path configPath =
@@ -106,8 +109,15 @@ public class Config {
     Properties properties = new Properties();
     try (var reader = Files.newBufferedReader(configFile.toPath())) {
       properties.load(reader);
+      UNREADABLE_CONFIG_FILES.remove(configFile);
     } catch (Exception e) {
-      log.error("{} Failed to read configuration file {}:", LOG_PREFIX, configFile, e);
+      log.error(
+          "{} Failed to read configuration file {}, using the default values:",
+          LOG_PREFIX,
+          configFile,
+          e);
+      UNREADABLE_CONFIG_FILES.add(configFile);
+      return new Properties();
     }
     return properties;
   }
@@ -147,6 +157,11 @@ public class Config {
       String configFileHeader,
       Properties properties,
       Properties unmodifiedProperties) {
+    if (UNREADABLE_CONFIG_FILES.contains(configFile)) {
+      log.warn("{} Keeping the unreadable configuration file {}", LOG_PREFIX, configFile);
+      return;
+    }
+
     if (!properties.equals(unmodifiedProperties)) {
       log.info(
           "{} Updating configuration file {} {}: {}",
@@ -240,7 +255,7 @@ public class Config {
     if (properties.containsKey(key)) {
       try {
         String value = properties.getProperty(key).trim();
-        return value.isEmpty() ? Set.of() : Set.of(value.split(",\\s*"));
+        return value.isEmpty() ? Set.of() : Set.copyOf(Arrays.asList(value.split(",\\s*")));
       } catch (Exception e) {
         log.error("{} Failed to parse Set[String] for key {}:", LOG_PREFIX, key, e);
       }

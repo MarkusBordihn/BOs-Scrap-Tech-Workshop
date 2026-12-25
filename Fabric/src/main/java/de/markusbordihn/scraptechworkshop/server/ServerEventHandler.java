@@ -30,6 +30,7 @@ public class ServerEventHandler {
   public static void registerServerEvents() {
     ServerLifecycleEvents.SERVER_STARTED.register(ServerEventHandler::onServerStarted);
     ServerLifecycleEvents.SERVER_STARTING.register(ServerEventHandler::onServerStarting);
+    ServerLifecycleEvents.SERVER_STOPPED.register(ServerEventHandler::onServerStopped);
     ServerTickEvents.START_SERVER_TICK.register(ServerEventHandler::onServerStartTick);
     ServerTickEvents.END_SERVER_TICK.register(ServerEventHandler::onServerEndTick);
   }
@@ -40,6 +41,10 @@ public class ServerEventHandler {
 
   private static void onServerStarting(MinecraftServer server) {
     ServerEvents.handleServerStartingEvent(server);
+  }
+
+  private static void onServerStopped(MinecraftServer server) {
+    ServerEvents.handleServerStoppedEvent(server);
   }
 
   private static void onServerStartTick(MinecraftServer server) {

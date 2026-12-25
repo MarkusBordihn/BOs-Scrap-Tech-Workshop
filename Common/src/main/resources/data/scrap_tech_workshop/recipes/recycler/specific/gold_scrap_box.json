@@ -5,8 +5,7 @@
   },
   "primary_output": {
     "item": "scrap_tech_workshop:gold_scrap",
-    "min": 8,
-    "max": 12
+    "count": 9
   },
   "process_time": 200
 }

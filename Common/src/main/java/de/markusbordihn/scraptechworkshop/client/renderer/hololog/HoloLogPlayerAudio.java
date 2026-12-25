@@ -22,6 +22,7 @@ package de.markusbordihn.scraptechworkshop.client.renderer.hololog;
 import de.markusbordihn.scraptechworkshop.Constants;
 import de.markusbordihn.scraptechworkshop.data.hololog.HoloLogPlaybackContext;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
@@ -107,10 +108,7 @@ public final class HoloLogPlayerAudio {
   }
 
   public static void stopAll() {
-    for (UUID playerId : ACTIVE_VOICE_OVERS.keySet()) {
-      stopVoiceOver(playerId);
-    }
-    ACTIVE_VOICE_OVERS.clear();
+    List.copyOf(ACTIVE_VOICE_OVERS.keySet()).forEach(HoloLogPlayerAudio::stopVoiceOver);
     log.debug("Stopped all voice-overs");
   }
 }

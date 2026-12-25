@@ -20,6 +20,7 @@
 package de.markusbordihn.scraptechworkshop.client;
 
 import de.markusbordihn.scraptechworkshop.Constants;
+import de.markusbordihn.scraptechworkshop.client.entity.ClientCollectorStationRobotManager;
 import de.markusbordihn.scraptechworkshop.client.renderer.hololog.HoloLogPlayerAudio;
 import de.markusbordihn.scraptechworkshop.client.renderer.hololog.HoloLogPlayerManager;
 import org.apache.logging.log4j.LogManager;
@@ -35,5 +36,6 @@ public class ClientEvents {
     log.debug("Client disconnecting - stopping all hololog players");
     HoloLogPlayerAudio.stopAll();
     HoloLogPlayerManager.stopAll();
+    ClientCollectorStationRobotManager.clear();
   }
 }

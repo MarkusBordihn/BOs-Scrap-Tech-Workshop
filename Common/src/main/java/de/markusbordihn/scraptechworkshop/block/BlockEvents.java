@@ -25,28 +25,35 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class BlockEvents {
 
   public static void handleBlockPlaceEvent(
-      Block block, BlockPos blockPos, ServerLevel serverLevel, ServerPlayer serverPlayer) {
-    // Record player activity to avoid cheating
-    ScrapDropHandler.handleBlockPlaced(blockPos);
+      BlockState blockState,
+      BlockPos blockPos,
+      ServerLevel serverLevel,
+      ServerPlayer serverPlayer) {
+    ScrapDropHandler.handleBlockPlaced(serverLevel, blockPos, blockState);
   }
 
   public static void handleBlockBreakEvent(
-      Block block, BlockPos blockPos, ServerLevel serverLevel, ServerPlayer serverPlayer) {
+      BlockState blockState,
+      BlockPos blockPos,
+      ServerLevel serverLevel,
+      ServerPlayer serverPlayer) {
 
-    if (block == Blocks.AIR || serverPlayer.isCreative()) {
+    if (blockState.is(Blocks.AIR)) {
       return;
     }
 
-    // Record player activity in this chunk for intelligent spawning
-    ScrapPileSpawner.recordPlayerActivity(new ChunkPos(blockPos));
+    if (serverPlayer.isCreative()) {
+      ScrapDropHandler.forgetPlacedBlock(serverLevel, blockPos, blockState);
+      return;
+    }
 
-    // Handle scrap drops for broken blocks
-    ScrapDropHandler.handleBlockBreak(serverLevel, blockPos, block);
+    ScrapPileSpawner.recordPlayerActivity(serverLevel, new ChunkPos(blockPos));
+    ScrapDropHandler.handleBlockBreak(serverLevel, blockPos, blockState);
   }
 }

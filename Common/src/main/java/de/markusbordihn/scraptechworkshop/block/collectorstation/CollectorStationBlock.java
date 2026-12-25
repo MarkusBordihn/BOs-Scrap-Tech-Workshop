@@ -169,6 +169,7 @@ public class CollectorStationBlock extends BaseEntityBlock implements MultiBlock
         BlockEntity blockEntity = level.getBlockEntity(blockPos);
         if (blockEntity instanceof CollectorStationBlockEntity stationEntity) {
           Containers.dropContents(level, blockPos, stationEntity.getContainer());
+          Containers.dropContents(level, blockPos, stationEntity.getPendingItems());
         }
       }
       removeMultiBlock(level, blockPos, blockState);
@@ -183,7 +184,10 @@ public class CollectorStationBlock extends BaseEntityBlock implements MultiBlock
 
   @Override
   public BlockState getStateForPlacement(BlockPlaceContext context) {
-    if (context.getLevel().getBlockState(context.getClickedPos().above()).canBeReplaced()) {
+    Level level = context.getLevel();
+    BlockPos blockPos = context.getClickedPos();
+    if (blockPos.getY() < level.getMaxBuildHeight() - 1
+        && level.getBlockState(blockPos.above()).canBeReplaced()) {
       return this.defaultBlockState()
           .setValue(FACING, context.getHorizontalDirection().getOpposite())
           .setValue(STATE, CollectorStationStatus.NO_POWER)

@@ -19,18 +19,16 @@
 
 package de.markusbordihn.scraptechworkshop.menu;
 
-import de.markusbordihn.scraptechworkshop.data.multitool.DisplayMode;
 import de.markusbordihn.scraptechworkshop.data.multitool.ScrapMultitoolData;
-import de.markusbordihn.scraptechworkshop.data.multitool.ToolMode;
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import de.markusbordihn.scraptechworkshop.item.tool.ScrapMultitoolItem;
+import de.markusbordihn.scraptechworkshop.item.upgrade.MachineUpgradeItem;
 import de.markusbordihn.scraptechworkshop.menu.multitool.MultitoolBatteryInfo;
 import de.markusbordihn.scraptechworkshop.menu.multitool.MultitoolContainerFactory;
 import de.markusbordihn.scraptechworkshop.menu.multitool.MultitoolDataSaver;
 import de.markusbordihn.scraptechworkshop.menu.slots.EnergyCellSlot;
 import de.markusbordihn.scraptechworkshop.menu.slots.MultitoolModuleSlot;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -126,7 +124,7 @@ public class ScrapMultitoolMenu extends BaseMenu {
           new Slot(playerInventory, index, x, PLAYER_HOTBAR_START_Y) {
             @Override
             public boolean mayPickup(Player player) {
-              return index != toolSlotIndex;
+              return this.getContainerSlot() != toolSlotIndex;
             }
           });
     }
@@ -148,13 +146,13 @@ public class ScrapMultitoolMenu extends BaseMenu {
           return ItemStack.EMPTY;
         }
       } else if (index < playerInventoryEnd) {
-        if (slotStack.getItem() instanceof EnergyCellItem) {
-          if (!this.moveItemStackTo(slotStack, 0, 1, false)
+        if (EnergyCell.isChargedOrEmptyCell(slotStack)) {
+          if (!this.moveOneItemToEmptySlot(slotStack, 0, 1)
               && !this.moveItemStackTo(slotStack, playerInventoryEnd, playerHotbarEnd, false)) {
             return ItemStack.EMPTY;
           }
         } else if (isValidModule(slotStack)) {
-          if (!this.moveItemStackTo(slotStack, 1, TOTAL_TOOL_SLOTS, false)
+          if (!this.moveOneItemToEmptySlot(slotStack, 1, TOTAL_TOOL_SLOTS)
               && !this.moveItemStackTo(slotStack, playerInventoryEnd, playerHotbarEnd, false)) {
             return ItemStack.EMPTY;
           }
@@ -164,13 +162,13 @@ public class ScrapMultitoolMenu extends BaseMenu {
           }
         }
       } else if (index < playerHotbarEnd) {
-        if (slotStack.getItem() instanceof EnergyCellItem) {
-          if (!this.moveItemStackTo(slotStack, 0, 1, false)
+        if (EnergyCell.isChargedOrEmptyCell(slotStack)) {
+          if (!this.moveOneItemToEmptySlot(slotStack, 0, 1)
               && !this.moveItemStackTo(slotStack, TOTAL_TOOL_SLOTS, playerInventoryEnd, false)) {
             return ItemStack.EMPTY;
           }
         } else if (isValidModule(slotStack)) {
-          if (!this.moveItemStackTo(slotStack, 1, TOTAL_TOOL_SLOTS, false)
+          if (!this.moveOneItemToEmptySlot(slotStack, 1, TOTAL_TOOL_SLOTS)
               && !this.moveItemStackTo(slotStack, TOTAL_TOOL_SLOTS, playerInventoryEnd, false)) {
             return ItemStack.EMPTY;
           }
@@ -192,75 +190,12 @@ public class ScrapMultitoolMenu extends BaseMenu {
   }
 
   private boolean isValidModule(final ItemStack itemStack) {
-    return itemStack.getItem().toString().contains("module")
-        || itemStack.getItem().toString().contains("upgrade");
+    return itemStack.getItem() instanceof MachineUpgradeItem;
   }
 
   @Override
   public boolean stillValid(Player player) {
-    return !multitoolStack.isEmpty() && player.getInventory().contains(multitoolStack);
-  }
-
-  @Override
-  public void slotsChanged(Container container) {
-    super.slotsChanged(container);
-
-    if (container == toolContainer && initialized) {
-      updateMultitoolInPlayerInventory();
-    }
-  }
-
-  private void updateMultitoolInPlayerInventory() {
-    Player player = null;
-    for (Slot slot : slots) {
-      if (slot.container instanceof Inventory inventory && inventory.player != null) {
-        player = inventory.player;
-        break;
-      }
-    }
-
-    if (player == null) {
-      return;
-    }
-
-    updateMultitoolInPlayerInventoryForPlayer(player);
-  }
-
-  @Override
-  public void removed(Player player) {
-    super.removed(player);
-    updateMultitoolInPlayerInventoryForPlayer(player);
-  }
-
-  private void updateMultitoolInPlayerInventoryForPlayer(final Player player) {
-    ItemStack actualMultitoolStack = player.getItemInHand(hand);
-    if (!(actualMultitoolStack.getItem() instanceof ScrapMultitoolItem)) {
-      return;
-    }
-
-    ItemStack[] modules = new ItemStack[MODULE_SLOTS_COUNT];
-    for (int i = 0; i < modules.length; i++) {
-      modules[i] = toolContainer.getItem(i + 1);
-    }
-
-    ScrapMultitoolData currentData = ScrapMultitoolData.fromItemStack(actualMultitoolStack);
-    new ScrapMultitoolData(
-            toolContainer.getItem(0),
-            modules,
-            currentData.hologramColor(),
-            currentData.hudEnabled(),
-            currentData.toolPriority(),
-            currentData.activeMode())
-        .saveToItemStack(actualMultitoolStack);
-
-    if (actualMultitoolStack.getItem() instanceof ScrapMultitoolItem multitoolItem) {
-      multitoolItem.syncEnergyDisplay(actualMultitoolStack);
-    }
-
-    DisplayMode displayMode = new DisplayMode(actualMultitoolStack);
-    displayMode.updateModel(
-        ToolMode.fromId(currentData.activeMode()),
-        ScrapMultitoolData.fromItemStack(actualMultitoolStack).getBatteryLevel());
+    return !this.multitoolStack.isEmpty() && player.getItemInHand(this.hand) == this.multitoolStack;
   }
 
   public ItemStack getMultitoolStack() {

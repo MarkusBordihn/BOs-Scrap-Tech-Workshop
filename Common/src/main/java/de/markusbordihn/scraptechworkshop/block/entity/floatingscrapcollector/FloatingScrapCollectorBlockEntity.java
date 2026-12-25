@@ -44,6 +44,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
@@ -122,10 +123,14 @@ public class FloatingScrapCollectorBlockEntity extends AbstractWorkshopBlockEnti
 
   private void serverTick(Level level, BlockPos blockPos, BlockState blockState) {
     ItemStack netStack = container.getItem(NET_SLOT);
-    FloatingScrapCollectorStatus newStatus = determineStatus(netStack);
+    FloatingScrapCollectorStatus newStatus =
+        blockState.getValue(FloatingScrapCollectorBlock.WATERLOGGED)
+            ? determineStatus(netStack)
+            : FloatingScrapCollectorStatus.EMPTY;
 
     if (newStatus == FloatingScrapCollectorStatus.WORKING) {
       progress++;
+      this.setChanged();
 
       if (progress >= maxProgress) {
         collectScrap(level, blockPos, netStack);
@@ -180,8 +185,8 @@ public class FloatingScrapCollectorBlockEntity extends AbstractWorkshopBlockEnti
     // Generate loot with potential bonus items based on water quality
     List<ItemStack> loot = generateLoot(level, filterType, waterQualityBonus);
     for (ItemStack item : loot) {
-      if (!addToOutput(item)) {
-        break;
+      if (!this.addToOutput(item)) {
+        Block.popResource(level, blockPos, item);
       }
     }
 

@@ -26,6 +26,7 @@ import de.markusbordihn.scraptechworkshop.item.ModItems;
 import de.markusbordihn.scraptechworkshop.item.component.EmptyEnergyCellBlockItem;
 import de.markusbordihn.scraptechworkshop.item.component.EmptyEnergyCellItem;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -59,20 +60,14 @@ public interface EnergyPowerGenerator extends EnergyBatteryHandler {
 
   void setLastEnergyDistributeAmount(int amount);
 
+  int nextDistributionCount();
+
   default int getCurrentEnergy() {
     return getEnergyData().currentEnergy();
   }
 
   default void setCurrentEnergy(final int energy) {
     setEnergyData(getEnergyData().withCurrentEnergy(energy));
-  }
-
-  default ItemStack getBattery() {
-    return getEnergyData().battery();
-  }
-
-  default void setBattery(final ItemStack battery) {
-    setEnergyData(getEnergyData().withBattery(battery));
   }
 
   default de.markusbordihn.scraptechworkshop.data.energy.ExternalEnergyFlowStatus
@@ -228,24 +223,6 @@ public interface EnergyPowerGenerator extends EnergyBatteryHandler {
     }
   }
 
-  default int distributeToPlatformEnergySystem(
-      final Level level,
-      final BlockPos blockPos,
-      final int availableEnergy,
-      final int maxTransferRate) {
-    try {
-      Class<?> distributorClass =
-          Class.forName("de.markusbordihn.scraptechworkshop.energy.compat.EnergyDistributor");
-      java.lang.reflect.Method method =
-          distributorClass.getMethod(
-              "distributeToAdjacentBlocks", Level.class, BlockPos.class, int.class, int.class);
-      Object result = method.invoke(null, level, blockPos, availableEnergy, maxTransferRate);
-      return (int) result;
-    } catch (Exception e) {
-      return 0;
-    }
-  }
-
   default int distributeEnergy(
       final Level level,
       final BlockPos blockPos,
@@ -261,9 +238,11 @@ public interface EnergyPowerGenerator extends EnergyBatteryHandler {
       return 0;
     }
 
+    int distributionCount = nextDistributionCount();
     int totalDistributed = 0;
     int platformDistributed =
-        distributeToPlatformEnergySystem(level, blockPos, availableEnergy, maxTransferRate);
+        PlatformEnergyManager.distributeToAdjacentBlocks(
+            level, blockPos, availableEnergy, maxTransferRate, distributionCount);
     if (platformDistributed > 0) {
       extractEnergy(platformDistributed, false);
       totalDistributed += platformDistributed;
@@ -301,6 +280,7 @@ public interface EnergyPowerGenerator extends EnergyBatteryHandler {
 
       if (energyToDistribute > 0) {
         int remainingEnergy = energyToDistribute;
+        rotateReceiverOfTheRoundingRemainder(consumers, distributionCount);
 
         for (int i = 0; i < consumers.size(); i++) {
           EnergyConsumerInfo consumer = consumers.get(i);
@@ -343,9 +323,14 @@ public interface EnergyPowerGenerator extends EnergyBatteryHandler {
     return totalDistributed;
   }
 
+  private static void rotateReceiverOfTheRoundingRemainder(
+      final List<EnergyConsumerInfo> consumers, final int distributionCount) {
+    Collections.rotate(consumers, Math.floorMod(distributionCount, consumers.size()));
+  }
+
   default void chargeEnergyTabBattery(EnergyPowerBatteryHandler handler) {
     ItemStack battery = handler.getBattery();
-    if (battery.isEmpty()) {
+    if (battery.getCount() != 1) {
       return;
     }
 
@@ -397,7 +382,7 @@ public interface EnergyPowerGenerator extends EnergyBatteryHandler {
   }
 
   default int getBatterySpaceAvailable(final ItemStack battery) {
-    if (battery.isEmpty()) {
+    if (battery.getCount() != 1) {
       return 0;
     }
 

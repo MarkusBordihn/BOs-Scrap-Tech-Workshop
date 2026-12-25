@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
 public class ChargingStatusHandler implements RobotStatusHandler {
 
   private static final float ROBOT_CHARGING_Y = 0.35f;
+  private static final float STATION_SURFACE_Y = 0.0f;
   private static final float ROBOT_HOVER_AMPLITUDE = 0.03f;
   private static final float ROBOT_HOVER_SPEED = 0.15f;
   private static final float CHARGING_THRESHOLD = 0.95f;
@@ -51,19 +52,15 @@ public class ChargingStatusHandler implements RobotStatusHandler {
     int chargingTime = CollectorStationConfig.chargingTime;
     float chargeProgress = Math.min(1.0f, (float) stateTimer / chargingTime);
 
-    // Bei 95% Ladung langsam nach unten bewegen (Descent)
     if (chargeProgress >= CHARGING_THRESHOLD) {
       float descentProgress = (chargeProgress - CHARGING_THRESHOLD) / (1.0f - CHARGING_THRESHOLD);
       descentProgress = smoothStep(descentProgress);
 
-      // Langsame Abwärtsbewegung zur Station-Oberfläche
-      float targetY = 0.0f; // Auf Block-Oberfläche
-      float currentY = Mth.lerp(descentProgress, ROBOT_CHARGING_Y, targetY);
+      float currentY = Mth.lerp(descentProgress, ROBOT_CHARGING_Y, STATION_SURFACE_Y);
 
       return new RobotRenderInfo(stationCenterX, currentY, stationCenterZ, yaw);
     }
 
-    // Normale Hover-Animation während des Ladens
     float hoverOffset = Mth.sin(animationTime * ROBOT_HOVER_SPEED) * ROBOT_HOVER_AMPLITUDE;
     return new RobotRenderInfo(stationCenterX, ROBOT_CHARGING_Y + hoverOffset, stationCenterZ, yaw);
   }

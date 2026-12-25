@@ -200,7 +200,9 @@ public class RecyclerBlock extends BaseEntityBlock {
 
     ItemStack inputStack = recyclerBlockEntity.getContainer().getItem(RecyclerSlots.INPUT_SLOT);
     if (inputStack.isEmpty()) {
-      recyclerBlockEntity.getContainer().setItem(RecyclerSlots.INPUT_SLOT, droppedStack.copy());
+      recyclerBlockEntity
+          .getContainer()
+          .setItem(RecyclerSlots.INPUT_SLOT, droppedStack.copyAndClear());
       itemEntity.discard();
     } else if (ItemStack.isSameItemSameTags(inputStack, droppedStack)) {
       int spaceAvailable = inputStack.getMaxStackSize() - inputStack.getCount();
@@ -208,6 +210,7 @@ public class RecyclerBlock extends BaseEntityBlock {
         int toTransfer = Math.min(spaceAvailable, droppedStack.getCount());
         inputStack.grow(toTransfer);
         droppedStack.shrink(toTransfer);
+        recyclerBlockEntity.setChanged();
         if (droppedStack.isEmpty()) {
           itemEntity.discard();
         }

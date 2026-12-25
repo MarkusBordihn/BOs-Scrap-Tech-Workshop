@@ -31,10 +31,8 @@ public class RecyclerConfig extends Config {
  Recycler Configuration
 
  This configuration file allows you to define the general settings for the Recycler system.
- processTime: Time in ticks for processing items (default: 2000, ~100 seconds at 20 TPS)
- enableEnergy: Whether the recycler requires energy (default: false)
- energyPerOperation: Energy required per operation when energy is enabled (default: 200)
- durabilityScaling: Whether processing time scales with item durability (default: true)
+ processTime: Time in ticks for recipes without their own process_time (default: 2000, ~100 seconds)
+ durabilityScaling: Whether damaged tools and armor give less scrap (default: true)
  byproductMode: Mode for byproduct generation - "multi" or "single" (default: "multi")
  maxByproductsPerOperation: Maximum number of byproducts per operation (default: 2)
  deniedItems: Comma-separated list of item IDs that cannot be recycled
@@ -45,8 +43,6 @@ public class RecyclerConfig extends Config {
 
   // Default values
   public static final int DEFAULT_PROCESS_TIME = 2000;
-  public static final boolean DEFAULT_ENABLE_ENERGY = false;
-  public static final int DEFAULT_ENERGY_PER_OPERATION = 200;
   public static final boolean DEFAULT_DURABILITY_SCALING = true;
   public static final String DEFAULT_BYPRODUCT_MODE = "multi";
   public static final int DEFAULT_MAX_BYPRODUCTS_PER_OPERATION = 2;
@@ -54,8 +50,6 @@ public class RecyclerConfig extends Config {
 
   // Configurable values
   public static int processTime = DEFAULT_PROCESS_TIME;
-  public static boolean enableEnergy = DEFAULT_ENABLE_ENERGY;
-  public static int energyPerOperation = DEFAULT_ENERGY_PER_OPERATION;
   public static boolean durabilityScaling = DEFAULT_DURABILITY_SCALING;
   public static String byproductMode = DEFAULT_BYPRODUCT_MODE;
   public static int maxByproductsPerOperation = DEFAULT_MAX_BYPRODUCTS_PER_OPERATION;
@@ -74,9 +68,7 @@ public class RecyclerConfig extends Config {
     Properties unmodifiedProperties = (Properties) properties.clone();
 
     // Config entries
-    processTime = parseConfigValue(properties, "processTime", processTime);
-    enableEnergy = parseConfigValue(properties, "enableEnergy", enableEnergy);
-    energyPerOperation = parseConfigValue(properties, "energyPerOperation", energyPerOperation);
+    processTime = Math.max(1, parseConfigValue(properties, "processTime", processTime));
     durabilityScaling = parseConfigValue(properties, "durabilityScaling", durabilityScaling);
     byproductMode = parseConfigValue(properties, "byproductMode", byproductMode);
     maxByproductsPerOperation =
@@ -84,7 +76,7 @@ public class RecyclerConfig extends Config {
     deniedItems = parseConfigValue(properties, "deniedItems", deniedItems);
     allowedItems = parseConfigValue(properties, "allowedItems", allowedItems);
     progressUpdateInterval =
-        parseConfigValue(properties, "progressUpdateInterval", progressUpdateInterval);
+        Math.max(1, parseConfigValue(properties, "progressUpdateInterval", progressUpdateInterval));
 
     // Update config file if needed
     updateConfigFileIfChanged(configFile, CONFIG_FILE_HEADER, properties, unmodifiedProperties);

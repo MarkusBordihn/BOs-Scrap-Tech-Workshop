@@ -28,6 +28,7 @@ import de.markusbordihn.scraptechworkshop.item.ModItems;
 import de.markusbordihn.scraptechworkshop.item.hololog.HoloPadItem;
 import de.markusbordihn.scraptechworkshop.registry.block.DecoBlockRegistry;
 import de.markusbordihn.scraptechworkshop.registry.block.FloatingScrapCollectorBlockRegistry;
+import de.markusbordihn.scraptechworkshop.registry.block.RechargeStationBlockRegistry;
 import de.markusbordihn.scraptechworkshop.registry.block.RecyclerBlockRegistry;
 import de.markusbordihn.scraptechworkshop.registry.block.ScrapBoxBlockRegistry;
 import de.markusbordihn.scraptechworkshop.registry.block.ScrapPileBlockRegistry;
@@ -61,7 +62,7 @@ public class ClientEventHandler {
     ClientTickEvents.END_CLIENT_TICK.register(client -> HoloLogPlayerManager.tickAll());
 
     ClientPlayConnectionEvents.DISCONNECT.register(
-        (handler, client) -> ClientEvents.handleClientDisconnect());
+        (handler, client) -> client.execute(ClientEvents::handleClientDisconnect));
 
     ResourceManagerHelper.get(PackType.CLIENT_RESOURCES)
         .registerReloadListener(
@@ -117,6 +118,9 @@ public class ClientEventHandler {
 
     BlockRenderLayerMap.INSTANCE.putBlock(
         RecyclerBlockRegistry.RECYCLER_BLOCK, RenderType.cutoutMipped());
+
+    BlockRenderLayerMap.INSTANCE.putBlock(
+        RechargeStationBlockRegistry.RECHARGE_STATION_BLOCK, RenderType.cutoutMipped());
 
     BlockRenderLayerMap.INSTANCE.putBlock(
         DecoBlockRegistry.NEON_TUBE_BLOCK, RenderType.translucent());

@@ -124,6 +124,11 @@ public class HoloLogHumanoidEntity extends PathfinderMob {
   }
 
   @Override
+  public void kill() {
+    this.discard();
+  }
+
+  @Override
   public boolean isPushable() {
     return false;
   }

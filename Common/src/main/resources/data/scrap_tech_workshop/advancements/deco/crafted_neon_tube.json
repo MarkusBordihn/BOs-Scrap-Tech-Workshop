@@ -17,9 +17,9 @@
   },
   "criteria": {
     "crafted_neon_tube": {
-      "trigger": "minecraft:recipe_unlocked",
+      "trigger": "minecraft:recipe_crafted",
       "conditions": {
-        "recipe": "scrap_tech_workshop:neon_tube"
+        "recipe_id": "scrap_tech_workshop:neon_tube"
       }
     }
   },

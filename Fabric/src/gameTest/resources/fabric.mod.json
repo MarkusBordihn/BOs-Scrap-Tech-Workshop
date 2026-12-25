@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "scrap_tech_workshop_gametest",
+  "version": "${version}",
+  "name": "Scrap Tech Workshop Game Tests",
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "de.markusbordihn.scraptechworkshop.gametest.SmokeTest",
+      "de.markusbordihn.scraptechworkshop.gametest.GameTestRegistration"
+    ]
+  },
+  "depends": {
+    "scrap_tech_workshop": "*"
+  }
+}

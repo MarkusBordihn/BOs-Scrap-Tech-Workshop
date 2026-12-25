@@ -22,16 +22,15 @@ package de.markusbordihn.scraptechworkshop.block.entity.hololog;
 
 import de.markusbordihn.scraptechworkshop.Constants;
 import de.markusbordihn.scraptechworkshop.block.hololog.HoloCubeBlock;
+import de.markusbordihn.scraptechworkshop.client.ClientHelper;
 import de.markusbordihn.scraptechworkshop.client.renderer.hololog.HoloLogBlockPlayer;
 import de.markusbordihn.scraptechworkshop.data.hololog.HoloLogData;
 import de.markusbordihn.scraptechworkshop.data.hololog.HoloLogManager;
 import de.markusbordihn.scraptechworkshop.data.hololog.HoloLogPlaybackContext;
 import de.markusbordihn.scraptechworkshop.data.hololog.HoloLogStatus;
 import de.markusbordihn.scraptechworkshop.data.hololog.WorldContext;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -46,12 +45,11 @@ import org.apache.logging.log4j.Logger;
 public class HoloCubeBlockEntity extends BlockEntity {
 
   public static final String ID = "holocube";
+  public static final int TOGGLE_PLAYBACK_EVENT = 1;
   private static final Logger log = LogManager.getLogger(Constants.LOG_NAME);
   private static final String CUBE_UUID_TAG = "CubeUUID";
   private static final String HOLOLOG_ID_TAG = "HolologId";
   private static final String PLAYER_UUID_TAG = "PlayerUUID";
-  private static final String LAST_STATUS_TAG = "LastStatus";
-  private static final String ENDED_TICK_TAG = "EndedTick";
   private static final ResourceLocation DEFAULT_HOLO_LOG =
       new ResourceLocation(Constants.MOD_ID, "holologs/intro/introduction");
 
@@ -64,7 +62,6 @@ public class HoloCubeBlockEntity extends BlockEntity {
   private ResourceLocation holoLogId;
   private UUID playerUUID;
   private HoloLogBlockPlayer player;
-  private HoloLogStatus lastKnownStatus = HoloLogStatus.READY;
   private long endedAtTick = -1;
 
   public HoloCubeBlockEntity(BlockPos pos, BlockState state) {
@@ -82,63 +79,52 @@ public class HoloCubeBlockEntity extends BlockEntity {
       return;
     }
 
-    HoloLogStatus status = blockState.getValue(HoloCubeBlock.STATUS);
-    ResourceLocation holoLogId = blockEntity.getHoloLogId();
-
-    if (holoLogId == null) {
-      if (status != HoloLogStatus.READY) {
-        log.warn(
-            "[{}] Hololog ID is null but status is {}, resetting to READY",
-            blockEntity.cubeUUID,
-            status);
-        HoloCubeBlock.updateStatus(level, blockPos, HoloLogStatus.READY);
-      }
-      return;
-    }
-
-    if (status == HoloLogStatus.ENDED) {
-      if (blockEntity.endedAtTick < 0) {
-        blockEntity.endedAtTick = level.getGameTime();
-      } else if (level.getGameTime() - blockEntity.endedAtTick > AUTO_RESET_TICKS) {
-        log.debug("[{}] Auto-resetting from ENDED to READY", blockEntity.cubeUUID);
-        HoloCubeBlock.updateStatus(level, blockPos, HoloLogStatus.READY);
-        blockEntity.endedAtTick = -1;
+    if (blockEntity.endedAtTick >= 0) {
+      if (level.getGameTime() - blockEntity.endedAtTick > AUTO_RESET_TICKS) {
         blockEntity.stopPlayback();
       }
-      return;
-    } else {
-      blockEntity.endedAtTick = -1;
-    }
-
-    boolean playerInRange = hasNonSpectatorPlayerInRange(level, blockPos);
-    if (status == HoloLogStatus.PLAYING) {
-      log.trace(
-          "[{}] PLAYING - player exists: {}, playerInRange: {}",
-          blockEntity.cubeUUID,
-          blockEntity.player != null,
-          playerInRange);
-
-      if (!playerInRange && blockEntity.player != null) {
+    } else if (blockEntity.player != null) {
+      if (!hasNonSpectatorPlayerInRange(level, blockPos)) {
         log.debug("[{}] No player in range, stopping playback", blockEntity.cubeUUID);
-        HoloCubeBlock.updateStatus(level, blockPos, HoloLogStatus.READY);
         blockEntity.stopPlayback();
-        return;
+      } else if (blockEntity.player.isPlaying()) {
+        blockEntity.player.tick();
       }
-
-      if (blockEntity.player == null && playerInRange) {
-        log.info("[{}] Starting playback for hololog: {}", blockEntity.cubeUUID, holoLogId);
-        blockEntity.startPlayback(level, blockPos, holoLogId);
-      }
-    } else if (status == HoloLogStatus.READY && blockEntity.player != null) {
-      blockEntity.stopPlayback();
     }
 
-    // Tick the player if it exists and is playing
-    if (blockEntity.player != null && blockEntity.player.isPlaying()) {
-      blockEntity.player.tick();
+    HoloCubeBlock.updateStatus(level, blockPos, blockEntity.getPlaybackStatus());
+  }
+
+  private HoloLogStatus getPlaybackStatus() {
+    if (this.endedAtTick >= 0) {
+      return HoloLogStatus.ENDED;
     }
 
-    blockEntity.lastKnownStatus = status;
+    return this.player != null ? HoloLogStatus.PLAYING : HoloLogStatus.READY;
+  }
+
+  @Override
+  public boolean triggerEvent(int eventId, int parameter) {
+    if (eventId != TOGGLE_PLAYBACK_EVENT) {
+      return super.triggerEvent(eventId, parameter);
+    }
+
+    if (this.level != null && this.level.isClientSide) {
+      this.togglePlayback(this.level);
+    }
+    return true;
+  }
+
+  private void togglePlayback(final Level level) {
+    switch (this.getPlaybackStatus()) {
+      case READY -> {
+        if (hasNonSpectatorPlayerInRange(level, this.getBlockPos())) {
+          this.startPlayback(level, this.getBlockPos(), this.getHoloLogId());
+        }
+      }
+      case PLAYING -> this.endedAtTick = level.getGameTime();
+      case ENDED -> this.stopPlayback();
+    }
   }
 
   private static boolean hasNonSpectatorPlayerInRange(final Level level, final BlockPos blockPos) {
@@ -179,7 +165,6 @@ public class HoloCubeBlockEntity extends BlockEntity {
     Optional<HoloLogData> optionalHoloLogData = HoloLogManager.loadHoloLog(holoLogId);
     if (optionalHoloLogData.isEmpty()) {
       log.error("[{}] Failed to load hololog data for: {}", cubeUUID, holoLogId);
-      HoloCubeBlock.updateStatus(level, blockPos, HoloLogStatus.READY);
       return;
     }
 
@@ -199,16 +184,10 @@ public class HoloCubeBlockEntity extends BlockEntity {
             holoLogData,
             holoLogPlaybackContext,
             UUID.randomUUID(),
-            text -> {
-              var clientPlayer = Minecraft.getInstance().player;
-              if (clientPlayer != null && !clientPlayer.isSpectator()) {
-                clientPlayer.displayClientMessage(
-                    net.minecraft.network.chat.Component.literal("§7[Hololog] §f" + text), false);
-              }
-            },
+            ClientHelper::showHoloLogText,
             () -> {
               log.info("[{}] Playback finished", cubeUUID);
-              HoloCubeBlock.updateStatus(level, blockPos, HoloLogStatus.ENDED);
+              this.endedAtTick = level.getGameTime();
             });
 
     // Start playback
@@ -217,6 +196,7 @@ public class HoloCubeBlockEntity extends BlockEntity {
   }
 
   private void stopPlayback() {
+    this.endedAtTick = -1;
     if (player != null) {
       log.debug("[{}] Stopping playback", cubeUUID);
       player.stop();
@@ -269,20 +249,6 @@ public class HoloCubeBlockEntity extends BlockEntity {
       playerUUID = compoundTag.getUUID(PLAYER_UUID_TAG);
     }
 
-    if (compoundTag.contains(LAST_STATUS_TAG)) {
-      try {
-        lastKnownStatus =
-            HoloLogStatus.valueOf(compoundTag.getString(LAST_STATUS_TAG).toUpperCase(Locale.ROOT));
-      } catch (Exception e) {
-        log.warn("[{}] Failed to load last status: {}", cubeUUID, e.getMessage());
-        lastKnownStatus = HoloLogStatus.READY;
-      }
-    }
-
-    if (compoundTag.contains(ENDED_TICK_TAG)) {
-      endedAtTick = compoundTag.getLong(ENDED_TICK_TAG);
-    }
-
     log.debug("[{}] Loaded HoloCube data", cubeUUID);
   }
 
@@ -291,8 +257,6 @@ public class HoloCubeBlockEntity extends BlockEntity {
     super.saveAdditional(compoundTag);
 
     compoundTag.putUUID(CUBE_UUID_TAG, cubeUUID);
-    compoundTag.putString(LAST_STATUS_TAG, lastKnownStatus.name());
-    compoundTag.putLong(ENDED_TICK_TAG, endedAtTick);
 
     if (holoLogId != null) {
       compoundTag.putString(HOLOLOG_ID_TAG, holoLogId.toString());

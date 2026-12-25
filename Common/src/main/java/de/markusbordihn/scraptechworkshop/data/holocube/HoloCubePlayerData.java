@@ -24,6 +24,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.ResourceLocation;
 
 public record HoloCubePlayerData(
@@ -38,8 +39,7 @@ public record HoloCubePlayerData(
           instance ->
               instance
                   .group(
-                      Codec.STRING
-                          .xmap(UUID::fromString, UUID::toString)
+                      UUIDUtil.STRING_CODEC
                           .fieldOf("playerUUID")
                           .forGetter(HoloCubePlayerData::playerUUID),
                       ResourceLocation.CODEC

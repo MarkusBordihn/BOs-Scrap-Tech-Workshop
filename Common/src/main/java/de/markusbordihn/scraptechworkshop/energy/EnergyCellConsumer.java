@@ -20,7 +20,6 @@
 package de.markusbordihn.scraptechworkshop.energy;
 
 import de.markusbordihn.scraptechworkshop.data.multitool.ScrapMultitoolData;
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
 import net.minecraft.world.item.ItemStack;
 
 public interface EnergyCellConsumer {
@@ -45,7 +44,7 @@ public interface EnergyCellConsumer {
 
   default boolean hasBattery(final ItemStack consumer) {
     ItemStack battery = getBattery(consumer);
-    return !battery.isEmpty() && battery.getItem() instanceof EnergyCellItem;
+    return !battery.isEmpty() && battery.getItem() instanceof EnergyCell;
   }
 
   default boolean hasEnergy(final ItemStack consumer, final int amount) {
@@ -62,7 +61,7 @@ public interface EnergyCellConsumer {
     }
 
     ItemStack battery = getBattery(itemStack);
-    if (!(battery.getItem() instanceof EnergyCellItem batteryItem)) {
+    if (!(battery.getItem() instanceof EnergyCell batteryItem)) {
       return false;
     }
 
@@ -86,7 +85,7 @@ public interface EnergyCellConsumer {
     }
 
     ItemStack battery = getBattery(itemStack);
-    if (battery.getItem() instanceof EnergyCellItem batteryItem) {
+    if (battery.getItem() instanceof EnergyCell batteryItem) {
       int batteryEnergy = batteryItem.getEnergy(battery);
 
       // If battery is empty/depleted, replace with empty battery

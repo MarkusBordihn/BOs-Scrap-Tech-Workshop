@@ -24,6 +24,7 @@ import de.markusbordihn.scraptechworkshop.block.entity.hololog.HoloCubeBlockEnti
 import de.markusbordihn.scraptechworkshop.block.entity.rechargestation.RechargeStationBlockEntity;
 import de.markusbordihn.scraptechworkshop.block.entity.recycler.RecyclerBlockEntity;
 import de.markusbordihn.scraptechworkshop.block.entity.windturbine.ScrapWindTurbineBlockEntity;
+import de.markusbordihn.scraptechworkshop.client.hololog.ClientHoloLogSource;
 import de.markusbordihn.scraptechworkshop.client.model.robot.BaseRobotModel;
 import de.markusbordihn.scraptechworkshop.client.model.robot.MixedScrapRobotModel;
 import de.markusbordihn.scraptechworkshop.client.renderer.blockentity.HoloCubeBlockEntityRenderer;
@@ -35,6 +36,7 @@ import de.markusbordihn.scraptechworkshop.client.renderer.entity.HoloLogHumanoid
 import de.markusbordihn.scraptechworkshop.client.renderer.entity.robot.CollectorStationRobotRenderer;
 import de.markusbordihn.scraptechworkshop.client.renderer.entity.robot.MixedScrapRobotRenderer;
 import de.markusbordihn.scraptechworkshop.client.screen.ClientScreens;
+import de.markusbordihn.scraptechworkshop.data.hololog.HoloLogManager;
 import de.markusbordihn.scraptechworkshop.item.ForgeModItems;
 import de.markusbordihn.scraptechworkshop.registry.entity.CollectorStationRobotEntityRegistry;
 import de.markusbordihn.scraptechworkshop.registry.entity.HoloLogEntityRegistry;
@@ -56,6 +58,8 @@ public class ScrapTechWorkshopClient {
 
   public ScrapTechWorkshopClient(final IEventBus modEventBus) {
     log.info("Initializing {} (Forge-Client) ...", Constants.MOD_NAME);
+
+    HoloLogManager.setSource(new ClientHoloLogSource());
 
     ForgeModItems.CREATIVE_MODE_TABS.register(modEventBus);
   }

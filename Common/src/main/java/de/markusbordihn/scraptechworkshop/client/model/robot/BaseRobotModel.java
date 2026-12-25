@@ -220,6 +220,15 @@ public class BaseRobotModel<T extends BaseRobotEntity> extends EntityModel<T> {
         break;
     }
 
+    this.animateMovement(
+        limbSwing,
+        limbSwingAmount,
+        ageInTicks,
+        Mth.wrapDegrees(entity.yBodyRot - entity.yBodyRotO));
+  }
+
+  void animateMovement(
+      float limbSwing, float limbSwingAmount, float ageInTicks, float bodyRotationDegrees) {
     // Arm swing animation during movement with safe limits (-5° to +25°)
     float armSwing = Mth.cos(limbSwing * 0.6662F) * 1.4F * limbSwingAmount;
     this.left_arm.xRot = Mth.clamp(armSwing, -0.087F, 0.436F);
@@ -238,18 +247,11 @@ public class BaseRobotModel<T extends BaseRobotEntity> extends EntityModel<T> {
     this.right_wheel.yRot = 0.0F;
     this.right_wheel.zRot = 0.0F;
 
-    // Calculate body rotation effect for turning (differential steering)
-    float bodyRotation = entity.yBodyRot - entity.yBodyRotO;
-    while (bodyRotation > 180.0F) bodyRotation -= 360.0F;
-    while (bodyRotation < -180.0F) bodyRotation += 360.0F;
-    float rotationEffect = bodyRotation * 0.1F;
-
-    // Apply wheel rotation with differential steering effect
-    float wheelRotation = limbSwing * limbSwingAmount * 2.0F;
-    this.left_front_wheel.xRot = wheelRotation + rotationEffect;
-    this.left_back_wheel.xRot = wheelRotation + rotationEffect;
-    this.right_front_wheel.xRot = wheelRotation - rotationEffect;
-    this.right_back_wheel.xRot = wheelRotation - rotationEffect;
+    float rotationEffect = bodyRotationDegrees * 0.1F;
+    this.left_front_wheel.xRot = limbSwing + rotationEffect;
+    this.left_back_wheel.xRot = limbSwing + rotationEffect;
+    this.right_front_wheel.xRot = limbSwing - rotationEffect;
+    this.right_back_wheel.xRot = limbSwing - rotationEffect;
   }
 
   @Override

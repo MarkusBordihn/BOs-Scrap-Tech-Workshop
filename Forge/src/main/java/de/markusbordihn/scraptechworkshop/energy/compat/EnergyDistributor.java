@@ -20,54 +20,64 @@
 package de.markusbordihn.scraptechworkshop.energy.compat;
 
 import de.markusbordihn.scraptechworkshop.energy.EnergyConverter;
+import de.markusbordihn.scraptechworkshop.energy.EnergyPowerConsumer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.energy.IEnergyStorage;
 
-@SuppressWarnings("unused")
 public class EnergyDistributor {
 
   public static int distributeToAdjacentBlocks(
-      Level level, BlockPos blockPos, int availableEnergyMah, int maxTransferRateMah) {
+      Level level,
+      BlockPos blockPos,
+      int availableEnergyMah,
+      int maxTransferRateMah,
+      int distributionCount) {
+    List<IEnergyStorage> receivers = findAdjacentReceivers(level, blockPos);
+    if (receivers.isEmpty()) {
+      return 0;
+    }
 
-    int totalDistributedMah = 0;
+    Collections.rotate(receivers, Math.floorMod(distributionCount, receivers.size()));
     int remainingMah = Math.min(availableEnergyMah, maxTransferRateMah);
-
-    for (Direction direction : Direction.values()) {
+    int totalDistributedMah = 0;
+    for (IEnergyStorage receiver : receivers) {
       if (remainingMah <= 0) {
         break;
       }
 
-      BlockPos adjacentPos = blockPos.relative(direction);
-      BlockEntity adjacentBE = level.getBlockEntity(adjacentPos);
-
-      if (adjacentBE != null) {
-        int finalRemainingMah = remainingMah;
-        final int[] transferredInThisDirection = {0};
-
-        adjacentBE
-            .getCapability(ForgeCapabilities.ENERGY, direction.getOpposite())
-            .ifPresent(
-                energyStorage -> {
-                  if (energyStorage.canReceive()) {
-                    int forgeEnergyToTransfer =
-                        EnergyConverter.milliampereHourToForgeEnergy(finalRemainingMah);
-                    int transferred = energyStorage.receiveEnergy(forgeEnergyToTransfer, false);
-                    if (transferred > 0) {
-                      int transferredMah =
-                          EnergyConverter.forgeEnergyToMilliampereHour(transferred);
-                      transferredInThisDirection[0] = transferredMah;
-                    }
-                  }
-                });
-
-        totalDistributedMah += transferredInThisDirection[0];
-        remainingMah -= transferredInThisDirection[0];
+      int acceptedForgeEnergy =
+          receiver.receiveEnergy(
+              EnergyConverter.milliampereHourToForgeEnergy(remainingMah), false);
+      if (acceptedForgeEnergy > 0) {
+        int transferredMah =
+            EnergyConverter.forgeEnergyToMilliampereHourRoundedUp(acceptedForgeEnergy);
+        totalDistributedMah += transferredMah;
+        remainingMah -= transferredMah;
       }
     }
 
     return totalDistributedMah;
+  }
+
+  private static List<IEnergyStorage> findAdjacentReceivers(Level level, BlockPos blockPos) {
+    List<IEnergyStorage> receivers = new ArrayList<>();
+    for (Direction direction : Direction.values()) {
+      BlockEntity adjacentBlockEntity = level.getBlockEntity(blockPos.relative(direction));
+      if (adjacentBlockEntity != null && !(adjacentBlockEntity instanceof EnergyPowerConsumer)) {
+        adjacentBlockEntity
+            .getCapability(ForgeCapabilities.ENERGY, direction.getOpposite())
+            .filter(IEnergyStorage::canReceive)
+            .ifPresent(receivers::add);
+      }
+    }
+
+    return receivers;
   }
 }

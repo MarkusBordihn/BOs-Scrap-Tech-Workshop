@@ -145,6 +145,9 @@ public interface EnergyPowerBatteryHandler extends EnergyBatteryHandler {
           }
           markDirty();
         }
+      } else if (shouldCharge(currentTime) && currentStatus != EnergyFlowStatus.IDLE) {
+        newStatus = EnergyFlowStatus.IDLE;
+        setLastEnergyChangeTime(currentTime);
       }
     } else if (shouldCharge(currentTime)
         && batteryEnergy == lastBatteryEnergy

@@ -23,12 +23,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import de.markusbordihn.scraptechworkshop.Constants;
 import de.markusbordihn.scraptechworkshop.client.screen.BaseContainerScreen;
 import de.markusbordihn.scraptechworkshop.data.windturbine.ScrapWindTurbineStatus;
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import de.markusbordihn.scraptechworkshop.menu.ScrapWindTurbineMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 public class ScrapWindTurbineScreen extends BaseContainerScreen<ScrapWindTurbineMenu> {
 
@@ -97,16 +98,7 @@ public class ScrapWindTurbineScreen extends BaseContainerScreen<ScrapWindTurbine
         x + ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_X,
         y + ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_Y);
 
-    int chargingSlotEnergy = getChargingBatteryEnergy();
-    renderProgressBar(
-        guiGraphics,
-        x + ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_X - 1,
-        y + ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_Y + CHARGING_SLOT_ENERGY_BAR_OFFSET_Y,
-        18,
-        2,
-        chargingSlotEnergy,
-        5000,
-        0xFFD700);
+    this.renderChargingBatteryEnergy(guiGraphics, x, y);
 
     updateFluctuatingValues();
 
@@ -218,15 +210,24 @@ public class ScrapWindTurbineScreen extends BaseContainerScreen<ScrapWindTurbine
     }
   }
 
-  private int getChargingBatteryEnergy() {
-    var slot = menu.getSlot(menu.getChargingBatterySlotIndex());
-    if (slot != null && !slot.getItem().isEmpty()) {
-      var item = slot.getItem().getItem();
-      if (item instanceof EnergyCellItem energyCell) {
-        return energyCell.getEnergy(slot.getItem());
-      }
+  private void renderChargingBatteryEnergy(
+      final GuiGraphics guiGraphics, final int x, final int y) {
+    ItemStack battery = this.menu.getSlot(this.menu.getChargingBatterySlotIndex()).getItem();
+    int energy = 0;
+    int capacity = 0;
+    if (battery.getItem() instanceof EnergyCell energyCell) {
+      energy = energyCell.getEnergy(battery);
+      capacity = energyCell.getCapacity();
     }
-    return 0;
+    this.renderProgressBar(
+        guiGraphics,
+        x + ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_X - 1,
+        y + ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_Y + CHARGING_SLOT_ENERGY_BAR_OFFSET_Y,
+        18,
+        2,
+        energy,
+        capacity,
+        0xFFD700);
   }
 
   @Override
@@ -250,7 +251,8 @@ public class ScrapWindTurbineScreen extends BaseContainerScreen<ScrapWindTurbine
     int relativeX = mouseX - x;
     int relativeY = mouseY - y;
 
-    if (relativeX >= ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_X
+    if (!this.isHoveringFilledSlot()
+        && relativeX >= ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_X
         && relativeX <= ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_X + 16
         && relativeY >= ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_Y
         && relativeY <= ScrapWindTurbineMenu.CHARGING_BATTERY_SLOT_Y + 16) {

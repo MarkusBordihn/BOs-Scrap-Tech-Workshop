@@ -32,22 +32,19 @@ import net.minecraft.world.phys.Vec3;
 public class ClientCollectorStationRobotManager {
 
   private static final Map<BlockPos, CollectorStationRobotEntity> activeRobots = new HashMap<>();
-  private static final Map<BlockPos, CollectorStationStatus> lastStatus = new HashMap<>();
+  private static int nextRobotId = Integer.MIN_VALUE;
 
   public static void updateRobot(
       ClientLevel level, BlockPos blockPos, Direction facing, CollectorStationStatus status) {
 
+    activeRobots
+        .values()
+        .removeIf(activeRobot -> activeRobot.isRemoved() || activeRobot.level() != level);
     CollectorStationRobotEntity robot = activeRobots.get(blockPos);
 
     if (status.isRobotActive()) {
-      if (robot == null || robot.isRemoved()) {
-        if (robot != null) {
-          activeRobots.remove(blockPos);
-        }
+      if (robot == null) {
         robot = spawnRobot(level, blockPos, facing);
-        if (robot == null) {
-          return;
-        }
         activeRobots.put(blockPos, robot);
       }
 
@@ -55,14 +52,15 @@ public class ClientCollectorStationRobotManager {
       robot.setFacing(facing);
       robot.setStatus(status);
 
-      lastStatus.put(blockPos, status);
-
     } else {
       if (robot != null) {
         despawnRobot(level, blockPos);
-        lastStatus.remove(blockPos);
       }
     }
+  }
+
+  public static void clear() {
+    activeRobots.clear();
   }
 
   private static CollectorStationRobotEntity spawnRobot(
@@ -81,8 +79,9 @@ public class ClientCollectorStationRobotManager {
     robot.setYRot(facing.toYRot());
     robot.registerClientSideGoals();
 
-    int entityId = robot.getId();
-    level.putNonPlayerEntity(entityId, robot);
+    // Vanilla 1.20.1: the server counts entity ids up from 1, putNonPlayerEntity replaces equal ids.
+    robot.setId(nextRobotId++);
+    level.putNonPlayerEntity(robot.getId(), robot);
 
     return robot;
   }

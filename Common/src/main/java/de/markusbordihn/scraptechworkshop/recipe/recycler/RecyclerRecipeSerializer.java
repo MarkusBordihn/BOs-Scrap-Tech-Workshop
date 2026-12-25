@@ -21,7 +21,9 @@ package de.markusbordihn.scraptechworkshop.recipe.recycler;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonSyntaxException;
 import de.markusbordihn.scraptechworkshop.Constants;
+import de.markusbordihn.scraptechworkshop.block.entity.recycler.RecyclerSlots;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -52,11 +54,12 @@ public class RecyclerRecipeSerializer implements RecipeSerializer<RecyclerRecipe
   private static final String DURABILITY_SCALING_FIELD = "durability_scaling";
   private static final String CHANCE_FIELD = "chance";
 
+  private static final int MAX_BYPRODUCTS = RecyclerSlots.OUTPUT_SLOTS - 1;
   private static final int DEFAULT_WEIGHT = 0;
   private static final int DEFAULT_MIN_COUNT = 1;
   private static final int DEFAULT_MAX_COUNT = 3;
-  private static final int DEFAULT_PROCESS_TIME_SECONDS = 10;
   private static final double DEFAULT_CHANCE = 0.0;
+  private static final double DEFAULT_PRIMARY_OUTPUT_CHANCE = 1.0;
   private static final boolean DEFAULT_DURABILITY_SCALING = false;
 
   private RecyclerRecipeSerializer() {}
@@ -65,36 +68,37 @@ public class RecyclerRecipeSerializer implements RecipeSerializer<RecyclerRecipe
   public RecyclerRecipe fromJson(ResourceLocation recipeId, JsonObject json) {
     JsonObject matchJson = GsonHelper.getAsJsonObject(json, MATCH_FIELD);
     RecyclerMatch match = parseMatch(matchJson);
-    if (match == null) {
-      log.error("Recipe '{}' has invalid match - skipping recipe", recipeId);
-      return null;
-    }
 
     JsonObject primaryOutputJson = GsonHelper.getAsJsonObject(json, PRIMARY_OUTPUT_FIELD);
     RecyclerOutput primaryOutput = parseOutput(primaryOutputJson);
-    if (primaryOutput == null) {
-      log.error("Recipe '{}' has invalid primary output - skipping recipe", recipeId);
-      return null;
-    }
 
     List<RecyclerByproduct> byproducts = new ArrayList<>();
     if (json.has(BYPRODUCTS_FIELD)) {
       JsonArray byproductsArray = GsonHelper.getAsJsonArray(json, BYPRODUCTS_FIELD);
       for (int i = 0; i < byproductsArray.size(); i++) {
-        JsonObject byproductJson = byproductsArray.get(i).getAsJsonObject();
+        JsonObject byproductJson =
+            GsonHelper.convertToJsonObject(byproductsArray.get(i), "byproduct");
         RecyclerByproduct byproduct = parseByproduct(byproductJson);
         if (byproduct != null) {
           byproducts.add(byproduct);
         }
       }
     }
+    if (byproducts.size() > MAX_BYPRODUCTS) {
+      log.error(
+          "Recipe {} has {} byproducts, but only {} fit beside the primary output - it may never run",
+          recipeId,
+          byproducts.size(),
+          MAX_BYPRODUCTS);
+    }
 
-    int processTime =
-        GsonHelper.getAsInt(json, PROCESS_TIME_FIELD, DEFAULT_PROCESS_TIME_SECONDS) * 20;
-
-    if (processTime < 1) {
-      log.error("Process time must be at least 1 tick, got: {} - using default", processTime / 20);
-      processTime = DEFAULT_PROCESS_TIME_SECONDS * 20;
+    int processTime = RecyclerRecipe.PROCESS_TIME_NOT_SET;
+    if (json.has(PROCESS_TIME_FIELD)) {
+      processTime = GsonHelper.getAsInt(json, PROCESS_TIME_FIELD);
+      if (processTime < 1) {
+        log.error("Process time must be at least 1 tick, got: {} - using default", processTime);
+        processTime = RecyclerRecipe.PROCESS_TIME_NOT_SET;
+      }
     }
 
     int weight = GsonHelper.getAsInt(json, WEIGHT_FIELD, DEFAULT_WEIGHT);
@@ -102,36 +106,42 @@ public class RecyclerRecipeSerializer implements RecipeSerializer<RecyclerRecipe
     return new RecyclerRecipe(recipeId, match, primaryOutput, byproducts, processTime, weight);
   }
 
+  private static ResourceLocation parseId(final String id) {
+    ResourceLocation location = ResourceLocation.tryParse(id);
+    if (location == null) {
+      throw new JsonSyntaxException("Invalid id '" + id + "' in recipe");
+    }
+
+    return location;
+  }
+
   private RecyclerMatch parseMatch(final JsonObject matchJson) {
     if (matchJson.has(ITEM_FIELD)) {
       String itemId = GsonHelper.getAsString(matchJson, ITEM_FIELD);
-      ResourceLocation itemLocation = new ResourceLocation(itemId);
+      ResourceLocation itemLocation = parseId(itemId);
       Item item = BuiltInRegistries.ITEM.get(itemLocation);
 
       if (item == null || item == Items.AIR) {
-        log.error("Invalid item '{}' in recipe match field - item does not exist", itemId);
-        return null;
+        throw new JsonSyntaxException("Unknown item '" + itemId + "' in recipe match field");
       }
 
       return new RecyclerMatch(item);
     } else if (matchJson.has(TAG_FIELD)) {
       String tagId = GsonHelper.getAsString(matchJson, TAG_FIELD);
-      TagKey<Item> tag = TagKey.create(BuiltInRegistries.ITEM.key(), new ResourceLocation(tagId));
+      TagKey<Item> tag = TagKey.create(BuiltInRegistries.ITEM.key(), parseId(tagId));
       return new RecyclerMatch(tag);
     } else {
-      log.error("Recipe match must have either 'item' or 'tag' field");
-      return null;
+      throw new JsonSyntaxException("Recipe match must have either 'item' or 'tag' field");
     }
   }
 
   private RecyclerOutput parseOutput(final JsonObject outputJson) {
     String itemId = GsonHelper.getAsString(outputJson, ITEM_FIELD);
-    ResourceLocation itemLocation = new ResourceLocation(itemId);
+    ResourceLocation itemLocation = parseId(itemId);
     Item item = BuiltInRegistries.ITEM.get(itemLocation);
 
     if (item == null || item == Items.AIR) {
-      log.error("Invalid item '{}' in recipe output field - item does not exist", itemId);
-      return null;
+      throw new JsonSyntaxException("Unknown item '" + itemId + "' in recipe output field");
     }
 
     int minCount = DEFAULT_MIN_COUNT;
@@ -165,12 +175,19 @@ public class RecyclerRecipeSerializer implements RecipeSerializer<RecyclerRecipe
     boolean durabilityScaling =
         GsonHelper.getAsBoolean(outputJson, DURABILITY_SCALING_FIELD, DEFAULT_DURABILITY_SCALING);
 
-    return new RecyclerOutput(item, minCount, maxCount, durabilityScaling);
+    double chance =
+        GsonHelper.getAsDouble(outputJson, CHANCE_FIELD, DEFAULT_PRIMARY_OUTPUT_CHANCE);
+    if (chance < 0.0 || chance > 1.0) {
+      log.error("Output chance must be between 0.0 and 1.0, got: {} - clamping", chance);
+      chance = Math.max(0.0, Math.min(1.0, chance));
+    }
+
+    return new RecyclerOutput(item, minCount, maxCount, durabilityScaling, chance);
   }
 
   private RecyclerByproduct parseByproduct(final JsonObject byproductJson) {
     String itemId = GsonHelper.getAsString(byproductJson, ITEM_FIELD);
-    ResourceLocation itemLocation = new ResourceLocation(itemId);
+    ResourceLocation itemLocation = parseId(itemId);
     Item item = BuiltInRegistries.ITEM.get(itemLocation);
 
     if (item == null || item == Items.AIR) {
@@ -233,8 +250,9 @@ public class RecyclerRecipeSerializer implements RecipeSerializer<RecyclerRecipe
     int minCount = buffer.readVarInt();
     int maxCount = buffer.readVarInt();
     boolean durabilityScaling = buffer.readBoolean();
+    double primaryChance = buffer.readDouble();
     RecyclerOutput primaryOutput =
-        new RecyclerOutput(primaryItem, minCount, maxCount, durabilityScaling);
+        new RecyclerOutput(primaryItem, minCount, maxCount, durabilityScaling, primaryChance);
 
     int byproductCount = buffer.readVarInt();
     List<RecyclerByproduct> byproducts = new ArrayList<>();
@@ -267,6 +285,7 @@ public class RecyclerRecipeSerializer implements RecipeSerializer<RecyclerRecipe
     buffer.writeVarInt(primaryOutput.getMinCount());
     buffer.writeVarInt(primaryOutput.getMaxCount());
     buffer.writeBoolean(primaryOutput.isDurabilityScaling());
+    buffer.writeDouble(primaryOutput.getChance());
 
     List<RecyclerByproduct> byproducts = recipe.byproducts();
     buffer.writeVarInt(byproducts.size());

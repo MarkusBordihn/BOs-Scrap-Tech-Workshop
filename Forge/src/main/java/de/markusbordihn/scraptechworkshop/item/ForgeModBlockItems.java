@@ -78,7 +78,7 @@ public class ForgeModBlockItems {
       BLOCK_ITEMS.register(
           FloatingScrapCollectorBlock.ID,
           () ->
-              new DescriptiveBlockItem(
+              new FloatingBlockItem(
                   ForgeModBlocks.FLOATING_SCRAP_COLLECTOR_BLOCK.get(), new Item.Properties()));
 
   public static final RegistryObject<BlockItem> NEON_TUBE_BLOCK_ITEM =

@@ -29,11 +29,11 @@ public class RecyclerState {
   public final Level level;
   public final BlockPos pos;
   public final NonNullList<ItemStack> items;
-  public final int maxProgress;
   public final int speedMultiplier;
   public final int currentEnergy;
   public final int tickCounter;
   public int progress;
+  public int maxProgress;
   public int noRecipeTimer;
   public int doneTimer;
   public RecyclerRecipe currentRecipe;
@@ -65,5 +65,25 @@ public class RecyclerState {
 
   public ItemStack getInputStack() {
     return items.get(RecyclerSlots.INPUT_SLOT);
+  }
+
+  public void resumeSavedRecipeOrStart(final RecyclerRecipe recipe) {
+    boolean hasSavedProgress = this.currentRecipe == null && this.progress > 0;
+    if (hasSavedProgress
+        && recipe != null
+        && recipe.getProcessTimeOrDefault() == this.maxProgress) {
+      this.currentRecipe = recipe;
+      return;
+    }
+
+    this.startRecipe(recipe);
+  }
+
+  public void startRecipe(final RecyclerRecipe recipe) {
+    this.currentRecipe = recipe;
+    this.progress = 0;
+    if (recipe != null) {
+      this.maxProgress = recipe.getProcessTimeOrDefault();
+    }
   }
 }

@@ -196,7 +196,7 @@ public class ScrapWindTurbineMenu extends EnergyPowerGeneratorMenu {
           return ItemStack.EMPTY;
         }
       } else if (index < PLAYER_HOTBAR_END_INDEX) {
-        if (!this.moveItemStackTo(slotItem, 0, PLAYER_INVENTORY_START_INDEX, false)) {
+        if (!this.moveOneItemToEmptySlot(slotItem, 0, PLAYER_INVENTORY_START_INDEX)) {
           return ItemStack.EMPTY;
         }
       }

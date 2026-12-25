@@ -46,7 +46,8 @@ public abstract class AbstractWorkshopBlockEntity extends BlockEntity
   protected abstract WorldlyContainer getContainerDelegate();
 
   protected void loadItems(final CompoundTag compoundTag) {
-    ContainerHelper.loadAllItems(compoundTag, getItems());
+    this.getItems().clear();
+    ContainerHelper.loadAllItems(compoundTag, this.getItems());
   }
 
   protected void saveItems(final CompoundTag compoundTag) {
@@ -93,6 +94,11 @@ public abstract class AbstractWorkshopBlockEntity extends BlockEntity
   @Override
   public void setItem(int slot, ItemStack itemStack) {
     getContainerDelegate().setItem(slot, itemStack);
+  }
+
+  @Override
+  public int getMaxStackSize() {
+    return getContainerDelegate().getMaxStackSize();
   }
 
   @Override

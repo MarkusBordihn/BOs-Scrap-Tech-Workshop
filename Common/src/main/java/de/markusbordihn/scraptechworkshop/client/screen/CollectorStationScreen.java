@@ -109,9 +109,6 @@ public class CollectorStationScreen extends BaseContainerScreen<CollectorStation
   }
 
   private void renderProgressBar(final GuiGraphics guiGraphics, final int x, final int y) {
-    int progress = menu.getCollectionProgress();
-    int maxProgress = menu.getMaxCollectionTime();
-
     int progressBarX = x + CollectorStationMenu.PROGRESS_BAR_X;
     int progressBarY = y + CollectorStationMenu.PROGRESS_BAR_Y;
 
@@ -124,15 +121,13 @@ public class CollectorStationScreen extends BaseContainerScreen<CollectorStation
         0xFF555555);
 
     // Progress fill (left to right, orange)
-    if (maxProgress > 0 && progress > 0) {
-      int progressBarWidth = (int) ((float) progress / maxProgress * PROGRESS_BAR_WIDTH);
-      guiGraphics.fill(
-          progressBarX,
-          progressBarY,
-          progressBarX + progressBarWidth,
-          progressBarY + PROGRESS_BAR_HEIGHT,
-          0xFFFFAA00);
-    }
+    int progressBarWidth = this.menu.getProgressPercentage() * PROGRESS_BAR_WIDTH / 100;
+    guiGraphics.fill(
+        progressBarX,
+        progressBarY,
+        progressBarX + progressBarWidth,
+        progressBarY + PROGRESS_BAR_HEIGHT,
+        0xFFFFAA00);
   }
 
   @Override
@@ -147,58 +142,7 @@ public class CollectorStationScreen extends BaseContainerScreen<CollectorStation
         4210752,
         false);
 
-    // Progress status text below progress bar
-    int statusOrdinal = menu.getStatus();
-    CollectorStationStatus status = CollectorStationStatus.values()[statusOrdinal];
-    int stateTimer = menu.getStateTimer();
-    int maxTime = menu.getMaxCollectionTime();
-    Component statusText;
-
-    // Use enum-based switch for status handling
-    switch (status) {
-      case CHARGING:
-        if (maxTime > 0 && stateTimer >= 0) {
-          int percentage = (stateTimer * 100) / maxTime;
-          statusText = Component.translatable(TRANSLATION_STATUS_CHARGING, percentage);
-        } else {
-          statusText = Component.translatable(TRANSLATION_STATUS_CHARGING, 0);
-        }
-        break;
-      case COLLECTING:
-        if (maxTime > 0 && stateTimer >= 0) {
-          int percentage = (stateTimer * 100) / maxTime;
-          statusText = Component.translatable(TRANSLATION_STATUS_COLLECTING, percentage);
-        } else {
-          statusText = Component.translatable(TRANSLATION_STATUS_COLLECTING, 0);
-        }
-        break;
-      case RETURNING:
-        if (maxTime > 0 && stateTimer >= 0) {
-          int percentage = (stateTimer * 100) / maxTime;
-          statusText = Component.translatable(TRANSLATION_STATUS_RETURNING, percentage);
-        } else {
-          statusText = Component.translatable(TRANSLATION_STATUS_RETURNING, 0);
-        }
-        break;
-      case PROCESSING:
-        if (maxTime > 0 && stateTimer >= 0) {
-          int percentage = (stateTimer * 100) / maxTime;
-          statusText = Component.translatable(TRANSLATION_STATUS_PROCESSING, percentage);
-        } else {
-          statusText = Component.translatable(TRANSLATION_STATUS_PROCESSING, 0);
-        }
-        break;
-      case NO_STORAGE:
-        statusText = Component.translatable(TRANSLATION_STATUS_NO_STORAGE);
-        break;
-      case NO_POWER:
-        statusText = Component.translatable(TRANSLATION_STATUS_NO_POWER);
-        break;
-      default:
-        statusText = Component.translatable(TRANSLATION_STATUS_NO_POWER);
-        break;
-    }
-
+    Component statusText = this.getStatusText();
     int textX =
         CollectorStationMenu.PROGRESS_BAR_X
             - (this.font.width(statusText) / 2)
@@ -224,29 +168,19 @@ public class CollectorStationScreen extends BaseContainerScreen<CollectorStation
         && relativeX <= CollectorStationMenu.PROGRESS_BAR_X + PROGRESS_BAR_WIDTH
         && relativeY >= CollectorStationMenu.PROGRESS_BAR_Y
         && relativeY <= CollectorStationMenu.PROGRESS_BAR_Y + PROGRESS_BAR_HEIGHT) {
-
-      int progress = menu.getCollectionProgress();
-      int maxProgress = menu.getMaxCollectionTime();
-      int percentage = maxProgress > 0 ? (progress * 100 / maxProgress) : 0;
-
-      String statusName = getStatusName(menu.getStatus());
-      Component tooltip = Component.literal(String.format("%s: %d%%", statusName, percentage));
-      guiGraphics.renderTooltip(this.font, tooltip, x, y);
+      guiGraphics.renderTooltip(this.font, this.getStatusText(), x, y);
     }
   }
 
-  private String getStatusName(final int statusOrdinal) {
-    if (statusOrdinal < 0 || statusOrdinal >= CollectorStationStatus.values().length) {
-      return "Unknown";
-    }
-    CollectorStationStatus status = CollectorStationStatus.values()[statusOrdinal];
-    return switch (status) {
-      case CHARGING -> "Charging";
-      case COLLECTING -> "Collecting";
-      case RETURNING -> "Returning";
-      case PROCESSING -> "Processing";
-      case NO_STORAGE -> "No Storage";
-      case NO_POWER -> "No Power";
+  private Component getStatusText() {
+    int percentage = this.menu.getProgressPercentage();
+    return switch (CollectorStationStatus.values()[this.menu.getStatus()]) {
+      case CHARGING -> Component.translatable(TRANSLATION_STATUS_CHARGING, percentage);
+      case COLLECTING -> Component.translatable(TRANSLATION_STATUS_COLLECTING, percentage);
+      case RETURNING -> Component.translatable(TRANSLATION_STATUS_RETURNING, percentage);
+      case PROCESSING -> Component.translatable(TRANSLATION_STATUS_PROCESSING, percentage);
+      case NO_STORAGE -> Component.translatable(TRANSLATION_STATUS_NO_STORAGE);
+      case NO_POWER -> Component.translatable(TRANSLATION_STATUS_NO_POWER);
     };
   }
 }

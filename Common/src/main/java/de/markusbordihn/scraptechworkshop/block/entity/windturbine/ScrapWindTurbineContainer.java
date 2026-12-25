@@ -19,8 +19,7 @@
 
 package de.markusbordihn.scraptechworkshop.block.entity.windturbine;
 
-import de.markusbordihn.scraptechworkshop.item.component.EmptyEnergyCellItem;
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.WorldlyContainer;
@@ -51,7 +50,7 @@ public class ScrapWindTurbineContainer implements WorldlyContainer {
   public boolean canPlaceItemThroughFace(int index, ItemStack itemStack, Direction direction) {
     if (index == ScrapWindTurbineSlots.ENERGY_TAB_BATTERY_SLOT
         || index == ScrapWindTurbineSlots.CHARGING_BATTERY_SLOT) {
-      return itemStack.getItem() instanceof EmptyEnergyCellItem;
+      return getItem(index).isEmpty() && EnergyCell.isChargedOrEmptyCell(itemStack);
     }
     return false;
   }
@@ -60,7 +59,7 @@ public class ScrapWindTurbineContainer implements WorldlyContainer {
   public boolean canTakeItemThroughFace(int index, ItemStack stack, Direction direction) {
     if (index == ScrapWindTurbineSlots.ENERGY_TAB_BATTERY_SLOT
         || index == ScrapWindTurbineSlots.CHARGING_BATTERY_SLOT) {
-      return stack.getItem() instanceof EnergyCellItem;
+      return EnergyCell.isFullyCharged(stack);
     }
     return false;
   }
@@ -97,10 +96,12 @@ public class ScrapWindTurbineContainer implements WorldlyContainer {
   @Override
   public void setItem(int slot, ItemStack stack) {
     items.set(slot, stack);
-    if (!stack.isEmpty() && stack.getCount() > getMaxStackSize()) {
-      stack.setCount(getMaxStackSize());
-    }
     setChanged();
+  }
+
+  @Override
+  public int getMaxStackSize() {
+    return 1;
   }
 
   @Override

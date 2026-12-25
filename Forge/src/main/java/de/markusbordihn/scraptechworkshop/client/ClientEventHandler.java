@@ -69,12 +69,12 @@ class ClientModEventHandler {
         () -> {
           ItemProperties.register(
               ModItems.SCRAP_FISHING_ROD.get(),
-              ResourceLocation.fromNamespaceAndPath("minecraft", "cast"),
+              new ResourceLocation("cast"),
               ItemPropertyFunctions::getFishingRodCastValue);
 
           ItemProperties.register(
               ModItems.MAGNET_FISHING_ROD.get(),
-              ResourceLocation.fromNamespaceAndPath("minecraft", "cast"),
+              new ResourceLocation("cast"),
               ItemPropertyFunctions::getFishingRodCastValue);
         });
   }

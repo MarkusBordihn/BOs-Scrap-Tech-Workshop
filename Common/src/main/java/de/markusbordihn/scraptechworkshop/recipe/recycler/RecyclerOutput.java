@@ -28,16 +28,23 @@ public class RecyclerOutput {
   private final int minCount;
   private final int maxCount;
   private final boolean durabilityScaling;
+  private final double chance;
 
-  public RecyclerOutput(Item item, int count) {
-    this(item, count, count, false);
-  }
-
-  public RecyclerOutput(Item item, int minCount, int maxCount, boolean durabilityScaling) {
+  public RecyclerOutput(
+      Item item, int minCount, int maxCount, boolean durabilityScaling, double chance) {
     this.item = item;
     this.minCount = minCount;
     this.maxCount = maxCount;
     this.durabilityScaling = durabilityScaling;
+    this.chance = chance;
+  }
+
+  public boolean shouldProduce() {
+    return Math.random() < this.chance;
+  }
+
+  public double getChance() {
+    return this.chance;
   }
 
   public ItemStack createStack() {

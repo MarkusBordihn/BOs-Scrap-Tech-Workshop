@@ -21,6 +21,8 @@ package de.markusbordihn.scraptechworkshop.client;
 
 import de.markusbordihn.scraptechworkshop.client.screen.HoloPadScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 public class ClientHelper {
@@ -29,5 +31,12 @@ public class ClientHelper {
 
   public static void openHoloPadScreen(ResourceLocation holoLogId) {
     Minecraft.getInstance().setScreen(new HoloPadScreen(holoLogId));
+  }
+
+  public static void showHoloLogText(final String text) {
+    LocalPlayer clientPlayer = Minecraft.getInstance().player;
+    if (clientPlayer != null && !clientPlayer.isSpectator()) {
+      clientPlayer.displayClientMessage(Component.literal("§7[Hololog] §f" + text), false);
+    }
   }
 }

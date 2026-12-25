@@ -20,10 +20,12 @@
 package de.markusbordihn.scraptechworkshop.block.entity.recycler;
 
 import de.markusbordihn.scraptechworkshop.Constants;
+import de.markusbordihn.scraptechworkshop.config.RecyclerConfig;
 import de.markusbordihn.scraptechworkshop.recipe.recycler.RecyclerRecipe;
 import de.markusbordihn.scraptechworkshop.recipe.recycler.RecyclerRecipeSelector;
 import java.util.List;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.apache.logging.log4j.LogManager;
@@ -34,6 +36,11 @@ public class RecyclerRecipeHandler {
 
   public static RecyclerRecipe findRecipe(final Level level, final ItemStack inputStack) {
     if (level == null || inputStack.isEmpty()) {
+      return null;
+    }
+
+    String itemId = BuiltInRegistries.ITEM.getKey(inputStack.getItem()).toString();
+    if (RecyclerConfig.isItemDenied(itemId) || !RecyclerConfig.isItemAllowed(itemId)) {
       return null;
     }
 
@@ -53,7 +60,7 @@ public class RecyclerRecipeHandler {
       return false;
     }
 
-    return canInsertOutputs(recipe.getOutputsForInput(inputStack), items);
+    return canInsertOutputs(recipe.getMaximumOutputs(), items);
   }
 
   public static void processRecipe(

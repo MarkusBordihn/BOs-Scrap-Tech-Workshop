@@ -1,7 +1,7 @@
 {
   "type": "scrap_tech_workshop:recycler",
   "match": {
-    "tag": "minecraft:stone_tools"
+    "tag": "scrap_tech_workshop:recycler/stone_tools"
   },
   "primary_output": {
     "item": "scrap_tech_workshop:mineral_scrap",

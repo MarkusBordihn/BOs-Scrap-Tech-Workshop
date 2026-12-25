@@ -1,0 +1,44 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_scrap": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": ["scrap_tech_workshop:alloy_scrap"]
+          }
+        ]
+      }
+    },
+    "has_scrap_box": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": ["scrap_tech_workshop:alloy_scrap_box"]
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "scrap_tech_workshop:alloy_scrap_box"
+      }
+    }
+  },
+  "requirements": [
+    ["has_scrap", "has_scrap_box", "has_the_recipe"]
+  ],
+  "rewards": {
+    "recipes": [
+      "scrap_tech_workshop:alloy_scrap_box",
+      "scrap_tech_workshop:alloy_scrap_from_box",
+      "scrap_tech_workshop:iron_ingot_from_alloy_scrap_box_blasting",
+      "scrap_tech_workshop:iron_ingot_from_alloy_scrap_box_smelting",
+      "scrap_tech_workshop:iron_nugget_from_alloy_scrap_blasting",
+      "scrap_tech_workshop:iron_nugget_from_alloy_scrap_smelting"
+    ]
+  }
+}

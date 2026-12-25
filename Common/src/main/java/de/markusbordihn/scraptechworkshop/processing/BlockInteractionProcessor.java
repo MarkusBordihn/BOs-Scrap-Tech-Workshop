@@ -41,6 +41,10 @@ public class BlockInteractionProcessor {
       return AxeInteractionHandler.processCycleableWood(context, blockState);
     }
 
+    if (!level.getBlockState(pos.above()).isAir()) {
+      return InteractionResult.PASS;
+    }
+
     // Handle dirt/grass/farmland/path cycling
     if (block == Blocks.DIRT_PATH) {
       return DirtPathTransformer.convertToFarmland(context, level, pos);

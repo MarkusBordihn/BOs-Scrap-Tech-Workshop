@@ -40,6 +40,7 @@ public record RecyclerRecipe(
     int weight)
     implements Recipe<Container> {
 
+  public static final int PROCESS_TIME_NOT_SET = 0;
   private static final int INPUT_SLOT = 0;
 
   public RecyclerRecipe {
@@ -87,14 +88,31 @@ public record RecyclerRecipe(
     return RecyclerRecipeType.INSTANCE;
   }
 
+  public int getProcessTimeOrDefault() {
+    return this.processTime == PROCESS_TIME_NOT_SET ? RecyclerConfig.processTime : this.processTime;
+  }
+
   public boolean matchesInput(ItemStack stack) {
     return match.matches(stack);
+  }
+
+  public List<ItemStack> getMaximumOutputs() {
+    List<ItemStack> outputs = new ArrayList<>();
+    outputs.add(new ItemStack(primaryOutput.getItem(), primaryOutput.getMaxCount()));
+    if (!RecyclerConfig.isMultiByproductMode() || RecyclerConfig.maxByproductsPerOperation > 0) {
+      for (RecyclerByproduct byproduct : byproducts) {
+        outputs.add(new ItemStack(byproduct.getItem(), byproduct.getMaxCount()));
+      }
+    }
+    return outputs;
   }
 
   public List<ItemStack> getOutputsForInput(ItemStack inputStack) {
     List<ItemStack> outputs = new ArrayList<>();
 
-    outputs.add(primaryOutput.createStackForInput(inputStack));
+    if (primaryOutput.shouldProduce()) {
+      outputs.add(primaryOutput.createStackForInput(inputStack));
+    }
 
     if (RecyclerConfig.isMultiByproductMode()) {
       int addedByproducts = 0;

@@ -1,7 +1,7 @@
 {
   "type": "scrap_tech_workshop:recycler",
   "match": {
-    "tag": "forge:ingots"
+    "tag": "scrap_tech_workshop:recycler/ingots"
   },
   "primary_output": {
     "item": "minecraft:iron_nugget",

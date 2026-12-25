@@ -19,7 +19,7 @@
 
 package de.markusbordihn.scraptechworkshop.block.entity.rechargestation;
 
-import de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.ContainerHelper;
@@ -79,11 +79,13 @@ public class RechargeStationContainer implements WorldlyContainer {
   public void setItem(final int slot, final ItemStack itemStack) {
     if (slot >= 0 && slot < items.size()) {
       items.set(slot, itemStack);
-      if (!itemStack.isEmpty() && itemStack.getCount() > getMaxStackSize()) {
-        itemStack.setCount(getMaxStackSize());
-      }
       onChanged.run();
     }
+  }
+
+  @Override
+  public int getMaxStackSize() {
+    return 1;
   }
 
   @Override
@@ -93,13 +95,8 @@ public class RechargeStationContainer implements WorldlyContainer {
 
   @Override
   public boolean canPlaceItem(final int slot, final ItemStack itemStack) {
-    if (slot == RechargeStationSlots.BATTERY_SLOT) {
-      return itemStack.getItem() instanceof EnergyCellItem;
-    }
-    if (slot == RechargeStationSlots.INPUT_SLOT) {
-      return itemStack.getItem() instanceof EnergyCellItem;
-    }
-    return false;
+    return (slot == RechargeStationSlots.BATTERY_SLOT || slot == RechargeStationSlots.INPUT_SLOT)
+        && EnergyCell.isChargedOrEmptyCell(itemStack);
   }
 
   @Override
@@ -121,12 +118,12 @@ public class RechargeStationContainer implements WorldlyContainer {
   @Override
   public boolean canPlaceItemThroughFace(
       final int slot, final ItemStack itemStack, final Direction direction) {
-    return canPlaceItem(slot, itemStack);
+    return getItem(slot).isEmpty() && canPlaceItem(slot, itemStack);
   }
 
   @Override
   public boolean canTakeItemThroughFace(
       final int slot, final ItemStack itemStack, final Direction direction) {
-    return slot == RechargeStationSlots.INPUT_SLOT;
+    return slot == RechargeStationSlots.INPUT_SLOT && EnergyCell.isFullyCharged(itemStack);
   }
 }

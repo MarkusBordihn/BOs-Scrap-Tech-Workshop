@@ -7,7 +7,7 @@ issueTrackerURL = "https://github.com/MarkusBordihn/BOs-Scrap-Tech-Workshop/issu
 modId = "scrap_tech_workshop"
 version = "${file.jarVersion}"
 displayName = "Scrap Tech Workshop"
-displayURL = "https://curseforge.com/minecraft/mc-mods/scrap_tech_workshop"
+displayURL = "https://www.curseforge.com/minecraft/mc-mods/scrap-tech-workshop"
 logoFile = "logo.png"
 credits = ""
 authors = "Markus Bordihn"
@@ -23,6 +23,6 @@ side = "BOTH"
 [[dependencies.scrap_tech_workshop]]
 modId = "minecraft"
 mandatory = true
-versionRange = "[1.20.1,1.21)"
+versionRange = "[1.20.1,1.20.2)"
 ordering = "NONE"
 side = "BOTH"

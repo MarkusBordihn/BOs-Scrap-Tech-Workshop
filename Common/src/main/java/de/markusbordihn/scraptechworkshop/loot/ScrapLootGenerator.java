@@ -25,6 +25,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -97,7 +99,16 @@ public class ScrapLootGenerator {
 
   /** Generate a single scrap item based on biome type. */
   private static ItemStack generateSingleScrap(Level level, BlockPos pos, String biomeKey) {
-    Biome biome = level.getBiome(pos).value();
+    Holder<Biome> biomeHolder = level.getBiome(pos);
+    if (biomeHolder.is(BiomeTags.IS_NETHER)) {
+      return generateNetherScrap();
+    }
+
+    if (biomeKey.contains("desert")) {
+      return generateDesertScrap();
+    }
+
+    Biome biome = biomeHolder.value();
 
     // Temperature-based loot
     if (biome.coldEnoughToSnow(pos)) {
@@ -109,8 +120,6 @@ public class ScrapLootGenerator {
     // Biome-specific loot
     if (biomeKey.contains("ocean") || biomeKey.contains("river") || biomeKey.contains("beach")) {
       return generateWaterBiomeScrap();
-    } else if (biomeKey.contains("desert")) {
-      return generateDesertScrap();
     } else if (biomeKey.contains("jungle")) {
       return generateJungleScrap();
     } else if (biomeKey.contains("forest") || biomeKey.contains("taiga")) {
@@ -119,8 +128,6 @@ public class ScrapLootGenerator {
       return generateMountainScrap();
     } else if (biomeKey.contains("swamp")) {
       return generateSwampScrap();
-    } else if (biomeKey.contains("nether")) {
-      return generateNetherScrap();
     } else if (biomeKey.contains("end")) {
       return generateEndScrap();
     }
@@ -222,11 +229,10 @@ public class ScrapLootGenerator {
 
   // Nether: Special tech scrap (heat-resistant tech)
   private static ItemStack generateNetherScrap() {
-    return switch (RANDOM.nextInt(5)) {
+    return switch (RANDOM.nextInt(4)) {
       case 0 -> new ItemStack(ModItems.TECH_SCRAP.get(), 2 + RANDOM.nextInt(3));
       case 1 -> new ItemStack(ModItems.GOLD_SCRAP.get(), 1 + RANDOM.nextInt(2));
       case 2 -> new ItemStack(ModItems.COIL_SCRAP.get(), 1 + RANDOM.nextInt(2));
-      case 3 -> new ItemStack(Items.NETHERITE_SCRAP, 1);
       default -> new ItemStack(ModItems.TECH_SCRAP.get(), 1 + RANDOM.nextInt(2));
     };
   }

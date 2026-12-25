@@ -131,7 +131,7 @@ public abstract class BaseContainerScreen<T extends AbstractContainerMenu>
     guiGraphics.fill(x, y, x + width, y + height, PROGRESS_BAR_BACKGROUND_COLOR);
 
     if (max > 0 && current > 0) {
-      int filledWidth = (current * width) / max;
+      int filledWidth = Math.min(width, (current * width) / max);
       guiGraphics.fill(x, y, x + filledWidth, y + height, 0xFF000000 | color);
     }
 
@@ -139,6 +139,25 @@ public abstract class BaseContainerScreen<T extends AbstractContainerMenu>
     guiGraphics.fill(x, y + height - 1, x + width, y + height, PROGRESS_BAR_BORDER_COLOR);
     guiGraphics.fill(x, y, x + 1, y + height, PROGRESS_BAR_BORDER_COLOR);
     guiGraphics.fill(x + width - 1, y, x + width, y + height, PROGRESS_BAR_BORDER_COLOR);
+  }
+
+  @Override
+  protected boolean hasClickedOutside(
+      double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
+    boolean hasEnergyTab =
+        this.menu instanceof EnergyPowerMenu || this.menu instanceof EnergyPowerGeneratorMenu;
+    boolean isOverEnergyTab =
+        hasEnergyTab
+            && mouseX >= guiLeft - EnergyPowerRenderer.TAB_WIDTH
+            && mouseX < guiLeft
+            && mouseY >= guiTop
+            && mouseY < guiTop + EnergyPowerRenderer.TAB_HEIGHT;
+    return !isOverEnergyTab
+        && super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton);
+  }
+
+  protected boolean isHoveringFilledSlot() {
+    return this.hoveredSlot != null && this.hoveredSlot.hasItem();
   }
 
   protected void renderEnergyPowerUI(

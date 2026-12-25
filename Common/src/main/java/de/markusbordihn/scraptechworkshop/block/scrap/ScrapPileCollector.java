@@ -66,11 +66,7 @@ public class ScrapPileCollector {
 
     if (currentSize <= 1) {
       level.removeBlock(blockPos, false);
-      try {
-        ScrapPileSpawner.decrementChunkCount(new ChunkPos(blockPos));
-      } catch (Exception e) {
-        // Silent error handling
-      }
+      ScrapPileSpawner.decrementChunkCount(level, new ChunkPos(blockPos));
       if (itemAdded) {
         level.playSound(
             null, blockPos, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.3F, 1.2F);

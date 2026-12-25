@@ -17,25 +17,38 @@ out
 # Gradle
 build
 run
+runs
 .gradle
+.gradle-*
 *local.properties
 
 # NodeJs
 node_modules
 npm-debug.log
+.npmrc
 
 # Files from Forge MDK
 forge*changelog.txt
 
 # VSCode
-.vscode/launch.json
+.vscode
 
-# Template placeholder files
-put_your_*_here
+# Ghost Reference Index (local knowledge base sync)
+.ghost-reference-index
+
+# Client Runtime Interface Toolkit
+.client_test
 
 # Other
 .DS_Store
 generated
-*.stackdump
-*.log
+logs
 *.bak
+*.clip
+*.lock
+*.log
+*.log.gz
+*.local.md
+*.patch.txt
+*.stackdump
+*.hprof

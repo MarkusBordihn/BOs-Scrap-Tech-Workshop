@@ -40,7 +40,7 @@ public class ForgeEnergyWrapper implements IEnergyStorage {
     int milliampereHourToReceive = EnergyConverter.forgeEnergyToMilliampereHour(forgeEnergyReceive);
     int milliampereHourReceived = energyConsumer.receiveEnergy(milliampereHourToReceive, simulate);
 
-    return EnergyConverter.milliampereHourToForgeEnergy(milliampereHourReceived);
+    return EnergyConverter.milliampereHourToForgeEnergyRoundedUp(milliampereHourReceived);
   }
 
   @Override

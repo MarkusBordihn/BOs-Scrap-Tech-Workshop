@@ -1,4 +1,33 @@
-import org.gradle.tooling.GradleConnector
+import java.util.zip.ZipFile
+
+buildscript {
+  // The toolkit is only published to Maven Local, so its client test plugin stays optional and a
+  // machine without it still builds and runs the game tests.
+  String toolkitPluginModule = "client_runtime_interface_toolkit-gradle-plugin-${minecraft_version}"
+  String toolkitPluginVersion = '2.6.0'
+  File toolkitPluginDirectory = new File(
+      System.getProperty('maven.repo.local', "${System.getProperty('user.home')}/.m2/repository"),
+      "de/markusbordihn/clientruntimeinterfacetoolkit/${toolkitPluginModule}/${toolkitPluginVersion}")
+  ext.clientRuntimeTestPluginAvailable = toolkitPluginDirectory.isDirectory()
+
+  repositories {
+    mavenLocal {
+      content {
+        includeGroup 'de.markusbordihn.clientruntimeinterfacetoolkit'
+      }
+    }
+  }
+  dependencies {
+    if (clientRuntimeTestPluginAvailable) {
+      classpath "de.markusbordihn.clientruntimeinterfacetoolkit:${toolkitPluginModule}:${toolkitPluginVersion}"
+    }
+  }
+}
+
+// Recipe viewer, profiler and minimap would cover the tested screens.
+ext.isTestRun = gradle.startParameter.taskNames.any { taskName ->
+  ['gametest', 'clienttest', 'fullcheck', 'publishmods'].any { taskName.toLowerCase().contains(it) }
+}
 
 tasks.register('runAllGameTests') {
   group = 'verification'
@@ -6,53 +35,56 @@ tasks.register('runAllGameTests') {
   dependsOn ':Fabric:runGameTest', ':Forge:runGameTestServer'
 }
 
-// Create a publish task to clean, build and publish sequentially
-tasks.register('publish') {
-  description = 'Cleans, builds and publishes to Modrinth and CurseForge sequentially'
-  group = "publishing"
+// The client test plugin adds the client tests to the task with exactly this name.
+tasks.register('fullCheck') {
+  group = 'verification'
+  description = 'Runs the unit tests, the Fabric and Forge game tests and the available client tests.'
+  dependsOn ':Common:check', ':Fabric:check', ':Forge:check', 'runAllGameTests'
+}
+
+tasks.register('verifyProductionJars') {
+  group = 'verification'
+  description = 'Checks that release jars contain no unit, game or client test code or resources.'
+  dependsOn ':Common:jar', ':Fabric:remapJar', ':Forge:reobfJar'
+  mustRunAfter 'fullCheck'
 
   doLast {
-    // First ensure clean runs, then build, then publishing tasks for all subprojects
-    def buildTasks = ['clean', 'build']
-    def publishingTasks = [':Fabric:modrinth', ':Forge:modrinth', ':Fabric:curseforge', ':Forge:curseforge']
-    def allTasks = buildTasks + publishingTasks
-
-    // Process each task sequentially to guarantee order
-    allTasks.eachWithIndex { taskName, index ->
-      println "Executing task: ${taskName}"
-
-      try {
-        // Use GradleConnector for proper task execution
-        def connection = GradleConnector.newConnector()
-            .forProjectDirectory(rootDir)
-            .connect()
-
-        try {
-          def taskLauncher = connection.newBuild()
-          taskLauncher.forTasks(taskName)
-          taskLauncher.setStandardOutput(System.out)
-          taskLauncher.setStandardError(System.err)
-          taskLauncher.run()
-          println "Successfully executed task: ${taskName}"
-
-          // Add delay of 5 seconds between modrinth and curseforge tasks
-          if (taskName.endsWith(':modrinth') && (index + 1) < allTasks.size() && allTasks[index + 1].endsWith(':curseforge')) {
-            println "Waiting 5 seconds before proceeding to CurseForge..."
-            sleep(5000)
+    [project(':Common').tasks.named('jar'),
+     project(':Fabric').tasks.named('remapJar'),
+     project(':Forge').tasks.named('jar')].each { archiveTask ->
+      File archiveFile = archiveTask.get().archiveFile.get().asFile
+      new ZipFile(archiveFile).withCloseable { archive ->
+        archive.entries().each { entry ->
+          String entryName = entry.name.toLowerCase(Locale.ROOT)
+          if (entryName.contains('/gametest/') || entryName.contains('/clienttest/')
+              || entryName.contains('/gametest.') || entryName.endsWith('test.class')
+              || entryName.startsWith('org/junit/')
+              || entryName.startsWith('de/markusbordihn/clientruntimeinterfacetoolkit/')) {
+            throw new GradleException("Test content in ${archiveFile.name}: ${entry.name}")
           }
-        } finally {
-          connection.close()
+          if (entry.name == 'fabric.mod.json') {
+            archive.getInputStream(entry).withCloseable { metadata ->
+              if (metadata.getText('UTF-8').contains('"fabric-gametest"')) {
+                throw new GradleException("Game test entrypoints in ${archiveFile.name}")
+              }
+            }
+          }
         }
-      } catch (Exception e) {
-        println "Warning: Failed to execute ${taskName}"
-        println "Error message: ${e.message}"
-        throw e
+        logger.lifecycle("Verified production jar: ${archiveFile.name} (${archive.size()} entries, ${archiveFile.length().intdiv(1024)} KB)")
       }
     }
-
-    println "All tasks completed successfully."
   }
 }
+
+tasks.register('publishMods') {
+  group = 'publishing'
+  description = 'Cleans, builds, runs fullCheck, verifies the jars, then uploads to Modrinth and CurseForge.'
+  dependsOn ':Common:clean', ':Fabric:clean', ':Forge:clean', 'fullCheck', 'verifyProductionJars'
+  dependsOn ':Fabric:modrinth', ':Forge:modrinth', ':Fabric:curseforge', ':Forge:curseforge'
+}
+
+def ghostRefScript = file("${findProperty('ghostRefIndex')}/gradle/ghost-ref-minecraft-${minecraft_version}.gradle")
+if (ghostRefScript.isFile()) apply from: ghostRefScript
 
 subprojects {
 
@@ -73,11 +105,16 @@ subprojects {
   }
 
   tasks.register('wrapper', Wrapper) {
-    gradleVersion = '8.13'
+    gradleVersion = '8.14.9'
+    distributionSha256Sum = 'a74b0d619ee5e00f660528209c00d653b176ff2bdd98f449573c5817c74cb8ff'
   }
 
   tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+  }
+
+  tasks.named('build') {
+    dependsOn ':verifyProductionJars'
   }
 
   tasks.withType(GenerateModuleMetadata).configureEach {
@@ -89,4 +126,35 @@ subprojects {
   }
 
   tasks.register("prepareKotlinBuildScriptModel") {}
+
+  // mustRunAfter on an aggregate task does not order its dependencies, so each real task gets it.
+  tasks.matching { it.name != 'clean' }.configureEach {
+    mustRunAfter ':Common:clean', ':Fabric:clean', ':Forge:clean'
+  }
+  tasks.matching { it.name in ['runGameTest', 'runGameTestServer'] }.configureEach {
+    mustRunAfter ':Common:check', ':Fabric:check', ':Forge:check'
+  }
+  tasks.matching { it.name == 'clientTest' }.configureEach {
+    mustRunAfter ':runAllGameTests'
+  }
+  tasks.matching { it.name in ['modrinth', 'curseforge'] }.configureEach {
+    // CurseForgeGradle depends on the jar task only, which Forge finishes before reobfJar.
+    dependsOn ':verifyProductionJars'
+    mustRunAfter ':fullCheck', rootProject.tasks.matching { it.name == 'clientTestReport' }
+    // With --continue the uploads would still run after a failed test.
+    onlyIf('no task of this build failed') {
+      !gradle.taskGraph.allTasks.any { task -> task.state.failure != null }
+    }
+  }
+  tasks.matching { it.name == 'curseforge' }.configureEach {
+    mustRunAfter ':Fabric:modrinth', ':Forge:modrinth'
+  }
+}
+
+if (clientRuntimeTestPluginAvailable) {
+  apply plugin: 'de.markusbordihn.clientruntimeinterfacetoolkit.client-test'
+
+  clientRuntimeTest {
+    errorLogMarkers = ['Scrap Tech Workshop', 'scrap_tech_workshop']
+  }
 }

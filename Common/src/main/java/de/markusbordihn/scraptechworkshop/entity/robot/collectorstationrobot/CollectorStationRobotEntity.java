@@ -19,6 +19,7 @@
 
 package de.markusbordihn.scraptechworkshop.entity.robot.collectorstationrobot;
 
+import de.markusbordihn.scraptechworkshop.block.entity.collectorstation.CollectorStationBlockEntity;
 import de.markusbordihn.scraptechworkshop.data.collectorstation.CollectorStationStatus;
 import de.markusbordihn.scraptechworkshop.entity.robot.BaseRobotEntity;
 import net.minecraft.world.entity.EntityType;
@@ -66,9 +67,20 @@ public class CollectorStationRobotEntity extends BaseRobotEntity {
       return;
     }
 
+    if (this.stationPos != null && !this.isStationActive()) {
+      this.discard();
+      return;
+    }
+
     super.tick();
     updateWalkAnimation();
     tickAiAndNavigation();
+  }
+
+  private boolean isStationActive() {
+    return this.level().getBlockEntity(this.stationPos)
+            instanceof CollectorStationBlockEntity station
+        && station.getStatus().isRobotActive();
   }
 
   private void updateWalkAnimation() {

@@ -24,7 +24,9 @@ import de.markusbordihn.scraptechworkshop.block.entity.recycler.RecyclerBlockEnt
 import de.markusbordihn.scraptechworkshop.block.entity.recycler.RecyclerSlots;
 import de.markusbordihn.scraptechworkshop.block.recycler.RecyclerBlock;
 import de.markusbordihn.scraptechworkshop.data.recycler.RecyclerStatus;
+import de.markusbordihn.scraptechworkshop.energy.EnergyCell;
 import de.markusbordihn.scraptechworkshop.energy.EnergyPowerConsumer;
+import de.markusbordihn.scraptechworkshop.item.upgrade.SpeedUpgradeItem;
 import de.markusbordihn.scraptechworkshop.menu.slots.DummySlot;
 import de.markusbordihn.scraptechworkshop.menu.slots.EnergyCellSlot;
 import de.markusbordihn.scraptechworkshop.menu.slots.RecyclerInputSlot;
@@ -245,15 +247,13 @@ public class RecyclerMenu extends EnergyPowerMenu {
           }
         } else if (index < playerInventoryEnd || index < playerHotbarEnd) {
           // Moving from player inventory or hotbar
-          if (slotStack.getItem()
-              instanceof de.markusbordihn.scraptechworkshop.item.component.EnergyCellItem) {
-            // Try to move battery to battery slot
-            if (!this.moveItemStackTo(
-                slotStack, RecyclerSlots.BATTERY_SLOT, RecyclerSlots.BATTERY_SLOT + 1, false)) {
+          if (EnergyCell.isChargedOrEmptyCell(slotStack)) {
+            if (!this.moveOneItemToEmptySlot(slotStack, upgradeEnd, batteryEnd)) {
               return ItemStack.EMPTY;
             }
-          } else if (!this.moveItemStackTo(slotStack, 0, inputEnd, false)
-              && !this.moveItemStackTo(slotStack, outputEnd, upgradeEnd, false)) {
+          } else if (!this.moveOneItemToEmptySlot(slotStack, outputEnd, upgradeEnd)
+              && (slotStack.getItem() instanceof SpeedUpgradeItem
+                  || !this.moveItemStackTo(slotStack, 0, inputEnd, false))) {
             // Move between inventory and hotbar
             if (index < playerInventoryEnd) {
               if (!this.moveItemStackTo(slotStack, playerInventoryEnd, playerHotbarEnd, false)) {

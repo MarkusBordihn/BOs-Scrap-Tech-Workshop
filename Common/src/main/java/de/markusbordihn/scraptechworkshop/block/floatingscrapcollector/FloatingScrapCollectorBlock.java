@@ -26,7 +26,7 @@ import de.markusbordihn.scraptechworkshop.menu.MenuManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -134,23 +134,8 @@ public class FloatingScrapCollectorBlock extends BaseEntityBlock implements Simp
 
   @Override
   public BlockState getStateForPlacement(BlockPlaceContext context) {
-    Level level = context.getLevel();
-    BlockPos pos = context.getClickedPos();
-    Player player = context.getPlayer();
-    FluidState fluidState = level.getFluidState(pos);
-
-    // Check if placed in water (like a boat - partially submerged)
-    boolean isInWater =
-        fluidState.getType() == Fluids.WATER || fluidState.getType() == Fluids.FLOWING_WATER;
-
-    if (!isInWater) {
-      // Send warning message to player
-      if (player != null && !level.isClientSide) {
-        player.displayClientMessage(
-            Component.translatable(
-                "block.scrap_tech_workshop.floating_scrap_collector.needs_water"),
-            true);
-      }
+    FluidState fluidState = context.getLevel().getFluidState(context.getClickedPos());
+    if (!fluidState.is(FluidTags.WATER)) {
       return null;
     }
 

@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -81,12 +82,13 @@ public class HoloCubeStorage extends SavedData {
   }
 
   public static HoloCubeStorage load(final CompoundTag compoundTag) {
-    List<HoloCubePlayerData> loadedData =
-        HoloCubePlayerData.CODEC
-            .listOf()
-            .parse(NbtOps.INSTANCE, compoundTag.get(HOLO_CUBES_TAG))
-            .resultOrPartial(error -> log.error("Failed to decode holocube data: {}", error))
-            .orElse(new ArrayList<>());
+    List<HoloCubePlayerData> loadedData = new ArrayList<>();
+    for (Tag holoCubeTag : compoundTag.getList(HOLO_CUBES_TAG, Tag.TAG_COMPOUND)) {
+      HoloCubePlayerData.CODEC
+          .parse(NbtOps.INSTANCE, holoCubeTag)
+          .resultOrPartial(error -> log.error("Failed to decode holocube data: {}", error))
+          .ifPresent(loadedData::add);
+    }
 
     return new HoloCubeStorage(loadedData);
   }

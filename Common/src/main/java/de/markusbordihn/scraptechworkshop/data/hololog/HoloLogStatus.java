@@ -42,14 +42,6 @@ public enum HoloLogStatus implements StringRepresentable {
     return name;
   }
 
-  public HoloLogStatus cycle() {
-    return switch (this) {
-      case READY -> PLAYING;
-      case PLAYING -> ENDED;
-      case ENDED -> READY;
-    };
-  }
-
   public boolean isActive() {
     return this == PLAYING || this == ENDED;
   }
